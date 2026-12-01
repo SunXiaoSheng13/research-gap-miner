@@ -710,6 +710,7 @@
 
 - 变更文件：release/gapdesk-06-mvp-v1.0.zip（从最终代码/README 重建）、06-mvp/README.md v0.15、README.md（根）v0.2、release/GITHUB发布说明.md v0.3、.github/workflows/release.yml v0.2
 - 变更原因：v1.0.0 资产中的 README 不含 Pages/Release 最新链接，且 Release workflow 名称硬编码 v1.0.0；重建 ZIP 并将链接统一为 `releases/latest`，workflow 名称改用 tag
-- 测试状态：ZIP 35 entries、365,821 B；README 含 `releases/latest`；沿用此前干净目录 npm install/启动验证；待 tag v1.0.1 触发 Release 后验证资产
+- 测试状态：ZIP 35 entries、365,821 B；README 含 `releases/latest`；沿用此前干净目录 npm install/启动验证
+- 发布验证：tag `v1.0.1` push 后 Release workflow 成功；Release `https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.1`，asset `gapdesk-06-mvp-v1.0.zip` 365,821 B；Pages 自动 build 成功、URL HTTP 200
 - 回滚方法：旧包/旧指南快照在 versions/；可重建
 
