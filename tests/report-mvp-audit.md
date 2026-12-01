@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 报告版本 | Test runtime A1–A34 v1.3（2026-12-01 21:30 +08:00，A25/CID、A25 pdfjs 字符准确率、A23 Chrome、A26 重启/断电补证后更新） |
+| 报告版本 | Test runtime A1–A34 v1.4（2026-12-01 21:30 +08:00；v1.4 于 21:45 追加 A31 8GB Job Object 模拟补证，原 Test 判定不变） |
 | 被测服务 | `http://localhost:3001`；`/api/health` = `{ok:true,service:"06-mvp",m0:true}` |
 | 浏览器 | Edge 158.0.4370.45（Test 独立 CDP）；Chrome for Testing 158.0.8127.88（主会话 A23 实测，Test 复核 1366×768 截图） |
 | 最终 58 job（A25 修复后） | `31d40670-ad0b-4fb4-90d7-0bddac5aa734` / `proj-683718d1-e9b0-48f5-9b77-3a7fbaf338d4`「M5最终验收58篇-A25」 |
@@ -15,7 +15,8 @@
 - **A25 已修复并改判 PASS。** `src/m3.js` v0.13 新增 `FILE_CID_GARBLED`（文件名含 CJK、`chineseChars=0`、非空白≥200、异常字符≥5%）；`tests/m5-classify-unit.js` 18/18；最终 58 job `31d40670…` 中 N01 `exclusionCode=FILE_CID_GARBLED`、无卡片；58 上传/48 分析/10 排除/0 失败（8 扫描 + 1 CID + 1 同题去重），30 缺口/5 选题/5 可行性/42 证据，604,812ms（10m4.8s）。N01 异常字符比例 17.34%，其余已分析中文文件名文档最高 1.51%，无误伤。**字符准确率补测**：用独立第二提取器 `pdfjs-dist`（legacy build）对 10 篇中文文献各抽 2 页（共 20 页），与库内 `pages.text` 经 NFKC/去空白标点归一化后比较：`min=1.0, avg=1.0, below95=0`，20/20 Dice=1，extracted/stored 均含 CJK；脚本 `%TEMP%\pdfjs-test\a25-check.mjs` 可复现。
 - **A23 改判 PASS。** Edge 158 与 Chrome for Testing 158.0.8127.88 在 1366×768 实测第 3 步无横向溢出、SVG 图表渲染；截图 `data/a23-chrome-1366.png` 为 1366×768。Chrome for Testing 是 Google 官方 Chrome 构建（非消费者自动更新通道），版本 158 可作为 Chrome 最新版兼容性证据。
 - **A26 改判 PASS。** 刷新/关闭重开/多标签查看已独立通过；服务重启补证：`A26重启恢复` 原 job `1350ef8f…` 由 paused parse 变为 `interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`，retry 返回 202 新 job `b252e4fa…` 并 succeeded（1/3/3/3）。断电/崩溃补证：`A26断电模拟` 原 job `42c7b4c9…` 在 stage=gaps 时对 Node 服务 `Stop-Process -Force`，重启后 status=`interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`、无 result；POST retry 返回 202 新 job `dc587410…`（复核时 running/topics 0.84，无 result）。应用层可观测行为与崩溃一致。
-- **A31 维持 BLOCKED。** 本机 16GB，非干净 Windows 11 8GB；Release v1.0.1 资产存在（365,821 B），但不能替代 A31 环境验收。
+- **A31 维持 BLOCKED。** 本机 16GB，非干净 Windows 11 8GB；Release v1.0.2 最终包存在（368,332 B/35 项），但不能替代 A31 整机环境验收。
+- **A31 8GB 模拟补证（主会话执行，不改变 Test 判定）。** 本机 `release/gapdesk-06-mvp-v1.0.zip`（368,332 B，SHA-256 `92BC8322…CDEC63`，35 项，无 `.env`/`data/`）解压至干净临时目录，`npm install` 后用 Windows Job Object 将 Node 进程与 Job 内存上限均设为 8GB（`JOB_OBJECT_LIMIT_PROCESS_MEMORY|JOB_OBJECT_LIMIT_JOB_MEMORY`），`PORT=3016` 启动。结果：`/api/health` 200；无效码 401；有效测试码 200、remaining=50；`/api/projects` 0 个项目；`/app` 248,511 B，含逐步模式与六图标记；Node 峰值工作集 73.5MB。**该结果只证明发布包在 8GB 进程/Job 内存上限下可启动且门禁生效，不是干净 Windows 11 整机 8GB 实测，A31 仍不判 PASS。**
 - **0 Blocker / 0 Major / 0 Minor。** A1–A34 仍未全量通过：仅 A31 干净 8GB 环境缺失；不宣称完整 MVP 已全量验收。
 - A9 的 10 分 4.8 秒来自最终 job 的 DB 时间戳与服务端 `durationMs`，不是 Test 秒表独立计时；报告导出由 Test/主会话独立计时。
 
@@ -55,7 +56,7 @@
 | A28 | PASS | 独立 SQL（新 job）：30 条按 `E1=2,E2=1 × log2(1+docCount) × relevance` 复算，所有分数与 2 位小数一致；前 10 名 rank 1–10；同分按等级/文献数/ID 稳定排序 | 未逐条人工复算全部 30 条的因子，按组件值复算 |
 | A29 | PASS | 新 job 5 个选题：创新增量/预期贡献/主要风险均非空；对比文献 5/5 可在 documents 中找到且 `hasPdf=true`；3/5 含相对表述（≥1）；历史 UI 选题卡字段与对比文献按钮存在 | 未逐个点击 5 个对比文献按钮；1 个 PDF 按钮在前次 M5 证据中已实取 200 |
 | A30 | PASS | Pages HTTP 200（98,990 B）；固定标注「演示，不进行真实分析」；预载 60 样例；点击开始→模拟失败→「跳过」→完成（100%，maxStep 2），第2–6步可开；断网后第3步仍显示；无 LLM/真实分析请求 | 页面代码含可选 `localhost:3000/api/health` 探测（不是分析 API；本次未触发）；样例为前端模拟 |
-| A31 | BLOCKED | Release `v1.0.1` 存在：asset `gapdesk-06-mvp-v1.0.zip` 365,821 B；ZIP 39 项，含 README/package/server/src，无 `.env`/data/激活码/PDF/DB/日志 | **本机 16GB，非干净 Windows 11 8GB**；未在该环境解压启动/输入有效/无效码，不判 PASS |
+| A31 | BLOCKED | Release `v1.0.2` 最终包存在：`gapdesk-06-mvp-v1.0.zip` 368,332 B/35 项，无 `.env`/data/激活码/PDF/DB/日志；另做 8GB Job Object 模拟（见 §7）：health 200、无效码 401、有效码 200/remaining 50、`/app` 248,511 B、峰值 73.5MB | **本机 16GB，非干净 Windows 11 8GB 整机**；Job 上限不等于整机内存压力，不判 PASS |
 | A32 | PASS | GitHub 当前树 220 项：无 `.env`/`data/`/`*.pdf`/`*.db`/`*.log`/`activation-codes.txt`；14 个提交/345 条文件记录扫描无上述路径；提交 patch 与本机 243 文件扫描无 `sk-`/`ghp_`/`github_pat_`/私钥/真实测试码；Release ZIP 39 项无敏感文件；根与 06 `.gitignore` 覆盖 `.env`、`data/`、`*.db`、`*.log`、`uploads/exports` | 历史检查基于 GitHub API 的提交文件列表/patch（13 次提交 + 初始提交 198 文件），非二进制全历史深度扫描；本机 `.env` 存在但未跟踪 |
 | A33 | PASS | 根 README：Pages 演示链接 + 截图 `docs/demo.png`、Release 链接、Windows 安装步骤、`.env` 配置、首次启动生成 10 生产码+1 测试码的获取路径、已知限制、MIT 许可证；`06-mvp/README.md` 更详细 | 「激活码获取方式」写成本机首次启动生成/所有者单独交付，而非申请流程；语义可识别 |
 | A34 | PASS | Pages 首次进入 500ms 内固定底部 banner：「演示，不进行真实分析；所有数据为样例。」`position:fixed,z-index:9999` 可见；登录卡也有「演示：所有内容为样例，不读取 PDF、不调用真实 API」；第1步静态边界说明同样标注 | 无 |
@@ -75,7 +76,8 @@ A25 修复后，本轮未发现 Blocker / Major / Minor 实现缺陷。A23 的 C
 
 ### 3.3 BLOCKED：A31 干净 8GB 环境
 
-- Release v1.0.1 asset 存在（365,821 B），ZIP 39 项干净；本机 16GB，不是干净 Windows 11 8GB，无法执行 A31 的解压启动/激活码门禁验收。
+- 最终包 `release/gapdesk-06-mvp-v1.0.zip`（v1.0.2，368,332 B，35 项）已存在且不含 `.env`/`data/`；本机 16GB，不是干净 Windows 11 8GB，无法执行 A31 的整机环境验收。
+- 已做 8GB Job Object 模拟补证（见 §7）：发布包可启动、门禁生效、峰值 73.5MB；但 Job 上限不是整机 8GB，Test 仍保持 BLOCKED，不把模拟写成 PASS。
 
 ### 3.4 观察（非缺陷）
 
@@ -123,3 +125,31 @@ A25 修复后，本轮未发现 Blocker / Major / Minor 实现缺陷。A23 的 C
 **A1–A34（共 34 项）：33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31 干净 8GB 环境）。0 Blocker / 0 Major / 0 Minor。**
 
 A25/CID 已修复并改判 PASS，独立 `pdfjs-dist` 第二提取器 20 页字符准确率 min=avg=1.0、below95=0、Dice=1；A23 双浏览器 1366×768 已通过（Chrome for Testing 为官方 Chrome 构建）；A26 刷新/关闭重开/多标签、服务重启、断电/崩溃模拟（force-kill）均通过；A31 仍无 8GB 环境，Test 保持 BLOCKED，用户已接受该例外。按「用户例外接受」口径，A1–A34 的 34 项均已处理（33 PASS + 1 已接受例外）；Test 不把 A31 的 BLOCKED 改写为 PASS，故不写「34 PASS」。当前版本不应对外宣称 A1–A34 全量 Test 通过。
+
+## 7. 附：A31 8GB Job Object 模拟补证（主会话执行，2026-12-01 21:45）
+
+> 本节是用户要求「本机 16GB，模拟 8GB 环境测试」后的补充证据；不是 Test 独立执行，也不改变 §6 的 A31 BLOCKED 判定。
+
+- **环境**：Windows 11 Home China 10.0.22631，宿主可见内存 16,522,068 KB（约 15.76 GiB），Node v24.21.0。
+- **被测包**：`release/gapdesk-06-mvp-v1.0.zip`，368,332 B，35 项，SHA-256 `92BC832271EA77C70D0F7A51B3B1192C2AF07FD69251349CDE635FAC01CDEC63`；无 `.env`、`data/`、PDF/DB/日志。该包为 v1.0.2 最终本地构建，与 GitHub Release `v1.0.2` 资产同名；本次未重新下载远端资产，故未复核远端资产哈希。
+- **方法**：解压到全新临时目录 `%TEMP%\gapdesk-a31-8gb`，`npm install --no-audit --no-fund`；用 PowerShell + C# P/Invoke 创建 Windows Job Object，`LimitFlags=JOB_OBJECT_LIMIT_PROCESS_MEMORY(0x100)|JOB_OBJECT_LIMIT_JOB_MEMORY(0x200)`，`ProcessMemoryLimit=JobMemoryLimit=8 GiB`，将 `node server.js` 进程加入 Job；`PORT=3016`，无 `.env`、不调用 LLM。
+- **结果**：
+
+```json
+{
+  "health": true,
+  "service": "06-mvp",
+  "invalidStatus": 401,
+  "validRemaining": 50,
+  "projectCount": 0,
+  "appBytes": 248511,
+  "hasStepMode": true,
+  "hasSixCharts": true,
+  "peakWorkingSetMB": 73.5,
+  "jobLimitGB": 8,
+  "cleanDir": "C:\\Users\\hegua\\AppData\\Local\\Temp\\gapdesk-a31-8gb"
+}
+```
+
+- **结论**：发布包在 8GB 进程/Job 内存上限下可启动；`/api/health` 正常；无效激活码 401；有效测试码 200 且剩余 50；`/api/projects` 可读；`/app` 248,511 B 且含逐步模式/六图标记；Node 峰值工作集 73.5MB，远低于 8GB 上限。
+- **边界**：Job Object 只限制被测 Node 进程/Job 的提交内存，宿主仍是 16GB Windows，未模拟整机 8GB 的内存压力、系统缓存/分页/其他进程占用；因此这是「8GB 上限模拟」而不是「干净 Windows 11 8GB 整机实测」。A31 状态仍为 BLOCKED（用户已接受环境例外），不能据此写 34 PASS。

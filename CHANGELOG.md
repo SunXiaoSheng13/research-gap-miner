@@ -28,7 +28,7 @@
 | tests/report-m4-retest.md | v1.0 | 2026-11-30 20:58 | —（首版，无快照） |
 | tests/report-m4-runtime.md | v1.0 | 2026-12-01 00:05 | —（首版，无快照） |
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
-| tests/report-mvp-audit.md | v1.3 | 2026-12-01 21:23 | —（首版，无快照；A1–A34 审计） |
+| tests/report-mvp-audit.md | v1.4 | 2026-12-01 21:45 | versions/report-mvp-audit_v1.3_1201.md |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
 | .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
@@ -763,4 +763,13 @@
 - 测试状态：Test 最终 **33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31）**；A31 用户已接受例外，不计 PASS；0 Blocker/0 Major/0 Minor
 - 对应 dialog.md 记录：2026-12-01 21:20
 - 回滚方法：文档快照在 versions/；不改代码/Release
+
+## A31 8GB Job Object 模拟补证 — 2026-12-01 21:45
+
+- 变更文件：tests/report-mvp-audit.md v1.3→v1.4、CHANGELOG.md、dialog.md
+- 变更原因：用户要求“本机16GB，你模拟一下8GB环境进行测试”；用 Windows Job Object 将发布包 Node 进程的 ProcessMemoryLimit/JobMemoryLimit 均限制为 8GiB，在干净临时目录启动 v1.0.2 包并验激活码门禁
+- 实测：`/api/health` 200；无效码 401；有效测试码 200、remaining=50；`/api/projects` 0 项目；`/app` 248,511 B（含逐步模式/六图标记）；Node 峰值工作集 73.5MB；包 368,332 B、35 项、无 `.env`/`data/`
+- 测试状态：**仍为 33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31）**；8GB Job Object 是内存上限模拟，不是干净 Windows 11 整机 8GB 实测，不把 A31 改写为 PASS
+- 对应 dialog.md 记录：2026-12-01 21:45
+- 回滚方法：从 versions/report-mvp-audit_v1.3_1201.md 恢复报告 v1.3；不改代码/Release
 
