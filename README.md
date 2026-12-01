@@ -21,6 +21,7 @@
   [`06-MVP开发计划.md`](06-MVP开发计划.md) · [`dialog.md`](dialog.md) · [`CHANGELOG.md`](CHANGELOG.md)
 - **测试报告**  
   [`tests/`](tests/)
+- **课程/毕业论文提交材料包**：[`提交材料/README.md`](提交材料/README.md)
 
 ## 本地运行
 

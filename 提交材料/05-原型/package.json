@@ -1,0 +1,15 @@
+{
+  "name": "gapdesk-prototype",
+  "version": "0.3.0",
+  "private": true,
+  "description": "选题工作台交互原型 · 本地 PDF 解析服务",
+  "main": "05-prototype-server.js",
+  "scripts": {
+    "start": "node 05-prototype-server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5"
+  }
+}
