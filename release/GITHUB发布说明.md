@@ -5,7 +5,7 @@
 - 仓库：<https://github.com/SunXiaoSheng13/research-gap-miner>
 - 分支：`main`，最新提交以仓库为准
 - Pages：<https://SunXiaoSheng13.github.io/research-gap-miner/>（`main` `/docs`，纯静态样例演示）
-- Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>（`gapdesk-06-mvp-v1.0.zip`；v1.0.0 为首次发布，v1.0.1 为最终包）
+- Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>（`gapdesk-06-mvp-v1.0.zip`；v1.0.0 首次发布，v1.0.1 链接/包更新，v1.0.2 为 A25 CID 修复后的最终包）
 
 本文保留为后续发布/复现步骤；以下“路径 A/B”是首次发布前的操作记录。不要提交 `.env`、`data/`、激活码、PDF、数据库或日志。
 

@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 报告版本 | Test runtime A1–A34 v1.2（2026-12-01 20:35 +08:00，A25/CID、A23 Chrome、A26 重启/断电补证后更新） |
+| 报告版本 | Test runtime A1–A34 v1.3（2026-12-01 21:30 +08:00，A25/CID、A25 pdfjs 字符准确率、A23 Chrome、A26 重启/断电补证后更新） |
 | 被测服务 | `http://localhost:3001`；`/api/health` = `{ok:true,service:"06-mvp",m0:true}` |
 | 浏览器 | Edge 158.0.4370.45（Test 独立 CDP）；Chrome for Testing 158.0.8127.88（主会话 A23 实测，Test 复核 1366×768 截图） |
 | 最终 58 job（A25 修复后） | `31d40670-ad0b-4fb4-90d7-0bddac5aa734` / `proj-683718d1-e9b0-48f5-9b77-3a7fbaf338d4`「M5最终验收58篇-A25」 |
@@ -12,7 +12,7 @@
 ## 1. 结论
 
 - **A1–A34：33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED。**
-- **A25 已修复并改判 PASS。** `src/m3.js` v0.13 新增 `FILE_CID_GARBLED`（文件名含 CJK、`chineseChars=0`、非空白≥200、异常字符≥5%）；`tests/m5-classify-unit.js` 18/18；最终 58 job `31d40670…` 中 N01 `exclusionCode=FILE_CID_GARBLED`、无卡片；58 上传/48 分析/10 排除/0 失败（8 扫描 + 1 CID + 1 同题去重），30 缺口/5 选题/5 可行性/42 证据，604,812ms（10m4.8s）。N01 异常字符比例 17.34%，其余已分析中文文件名文档最高 1.51%，无误伤。
+- **A25 已修复并改判 PASS。** `src/m3.js` v0.13 新增 `FILE_CID_GARBLED`（文件名含 CJK、`chineseChars=0`、非空白≥200、异常字符≥5%）；`tests/m5-classify-unit.js` 18/18；最终 58 job `31d40670…` 中 N01 `exclusionCode=FILE_CID_GARBLED`、无卡片；58 上传/48 分析/10 排除/0 失败（8 扫描 + 1 CID + 1 同题去重），30 缺口/5 选题/5 可行性/42 证据，604,812ms（10m4.8s）。N01 异常字符比例 17.34%，其余已分析中文文件名文档最高 1.51%，无误伤。**字符准确率补测**：用独立第二提取器 `pdfjs-dist`（legacy build）对 10 篇中文文献各抽 2 页（共 20 页），与库内 `pages.text` 经 NFKC/去空白标点归一化后比较：`min=1.0, avg=1.0, below95=0`，20/20 Dice=1，extracted/stored 均含 CJK；脚本 `%TEMP%\pdfjs-test\a25-check.mjs` 可复现。
 - **A23 改判 PASS。** Edge 158 与 Chrome for Testing 158.0.8127.88 在 1366×768 实测第 3 步无横向溢出、SVG 图表渲染；截图 `data/a23-chrome-1366.png` 为 1366×768。Chrome for Testing 是 Google 官方 Chrome 构建（非消费者自动更新通道），版本 158 可作为 Chrome 最新版兼容性证据。
 - **A26 改判 PASS。** 刷新/关闭重开/多标签查看已独立通过；服务重启补证：`A26重启恢复` 原 job `1350ef8f…` 由 paused parse 变为 `interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`，retry 返回 202 新 job `b252e4fa…` 并 succeeded（1/3/3/3）。断电/崩溃补证：`A26断电模拟` 原 job `42c7b4c9…` 在 stage=gaps 时对 Node 服务 `Stop-Process -Force`，重启后 status=`interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`、无 result；POST retry 返回 202 新 job `dc587410…`（复核时 running/topics 0.84，无 result）。应用层可观测行为与崩溃一致。
 - **A31 维持 BLOCKED。** 本机 16GB，非干净 Windows 11 8GB；Release v1.0.1 资产存在（365,821 B），但不能替代 A31 环境验收。
@@ -49,7 +49,7 @@
 | A22 | PASS | CDP：项目列表→「新建分析」（1）→选择 1 个 PDF（2）→「开始分析」按钮可用（3）；共 3 步；未点击开始，未创建任务/扣次 | 项目名有默认值；文件选择用 CDP 注入真实 PDF 路径 |
 | A23 | PASS | Edge 158.0.4370.45 @1366×768：`scrollWidth=1366` 无横向溢出；气泡图 820×392，摘要区 241–1321，stepper 可见；Chrome for Testing 158.0.8127.88 @1366×768 第3步：无横向溢出、SVG 柱图/图例渲染、0 JS 异常；截图 `data/a23-chrome-1366.png` 实测 1366×768 | Chrome for Testing 为 Google 官方 Chrome 构建（非消费者自动更新通道）；Test 未独立启动该浏览器，复核主会话截图尺寸与内容；仍非 8GB 机器 |
 | A24 | PASS | 新 job E3=0：UI「E3 待核实」标签存在、计数 0、面板空态，不混入 30 条 formal；历史 job E3-001 曾显示 `pending_verification`、`originalLevel=E2` 与降级原因「E2 需至少 2 篇…」 | 新 job 无 E3 样本，降级原因证据来自历史 job/单测；E3 区与分流逻辑已覆盖 |
-| A25 | PASS | 新 job：N01 `exclusionCode=FILE_CID_GARBLED`、无卡片；11 页 CJK=0、异常字符比例 17.34%；其余已分析中文文件名文档最高 1.51%（<5%），无误伤；`m5-classify-unit` 18/18；A3 20/20 不受影响；10 篇抽检核心字段 10/10 | 已修复并改判；CID 启发式仅覆盖「中文文件名 + 0 CJK + 异常字符≥5%」，未覆盖所有 CID 变体 |
+| A25 | PASS | 新 job：N01 `exclusionCode=FILE_CID_GARBLED`、无卡片；11 页 CJK=0、异常字符比例 17.34%；其余已分析中文文件名文档最高 1.51%（<5%），无误伤；`m5-classify-unit` 18/18；A3 20/20 不受影响；10 篇抽检核心字段 10/10。字符准确率：独立 `pdfjs-dist` 第二提取器 10 篇×2 页=20 页，与库内 pages 归一化比较 min=1.0、avg=1.0、below95=0、Dice=1（20/20），extracted/stored 均含 CJK | 已修复并改判；CID 启发式仅覆盖「中文文件名 + 0 CJK + 异常字符≥5%」，未覆盖所有 CID 变体；字符准确率为第二提取器文本层对照，非人工逐字目检/视觉 OCR 真值 |
 | A26 | PASS | 独立：刷新保留；关闭标签→重开→重输码恢复；多标签查看一致。服务重启：`A26重启恢复` 原 job `1350ef8f…` paused parse → `interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`；retry 202 `b252e4fa…` succeeded（1/3/3/3，71,790ms）。断电/崩溃：`A26断电模拟` 原 job `42c7b4c9…` 在 stage=gaps 时 `Stop-Process -Force` 杀 Node，重启后 `interrupted`、`pausedAtStage=null`、`retryable=true`、`canContinue=false`、无 result；retry 202 `dc587410…`（复核时 running/topics 0.84） | 以强制杀进程模拟断电/崩溃，未做物理断电；运行中第二标签只读提示未独立点击（单 active job 守卫有单测/API 409 覆盖）；已完成项目多标签一致 |
 | A27 | PASS | 独立临时 DB 多进程：5 进程不同 job 并发→used +5，5 个 `deducted:true`；5 进程同一 job 并发→used +1，仅 1 个 `deducted:true`；用尽后 consume→`AUTH_EXHAUSTED`，activate 可读 remaining 0；台账行数=50 | 临时 DB；未用两个浏览器标签同时点「开始分析」（避免创建真实 LLM 任务） |
 | A28 | PASS | 独立 SQL（新 job）：30 条按 `E1=2,E2=1 × log2(1+docCount) × relevance` 复算，所有分数与 2 位小数一致；前 10 名 rank 1–10；同分按等级/文献数/ID 稳定排序 | 未逐条人工复算全部 30 条的因子，按组件值复算 |
@@ -97,6 +97,7 @@ A25 修复后，本轮未发现 Blocker / Major / Minor 实现缺陷。A23 的 C
 | `data/runtime-mvp-audit-a8-a15.json` | A8/A15 preview 7 章、DOCX/PDF 文本与图片/章节/文件名、导出耗时（旧 job） |
 | `data/runtime-mvp-audit-a19.json` | A19 临时 DB 删除级联、p2 保留、code_usage 保留、守卫 |
 | `data/runtime-mvp-audit-a21-a25.json` | A21 10 篇抽检、A25 旧 job N01 乱码证据 |
+| `data/runtime-mvp-audit-a25-pdfjs.json` | A25 独立第二提取器 `pdfjs-dist` 20 页对照：docs=10/pages=20/min=avg=1.0/below95=0/Dice=1，逐页 stored/extracted 字符数 |
 | `data/runtime-mvp-audit-a26-powerloss.json` | A26 断电模拟：`42c7b4c9…` interrupted/gaps、无 result、retryable=true；retry `dc587410…` 状态与 meta |
 | `data/runtime-mvp-audit-pages.json` | A30/A34 Pages 固定标注、60 样例、模拟分析完成、2–6 步、断网、网络请求 |
 | `data/runtime-mvp-audit-units.txt` | 独立单元：m5-classify **18/18**（A25 修复后重跑）、m5-dedup 21/21、m5-step 8/8、m4 17/17、m4-report 10/10、m4-feasibility 23/23、m3 21/21、m5 9/9 |
@@ -112,12 +113,13 @@ A25 修复后，本轮未发现 Blocker / Major / Minor 实现缺陷。A23 的 C
 - A3 的 20 条 quote 匹配使用 DB 页文本独立规范化检索，未回到 PDF 阅读器目检；新 job 匹配率 20/20。
 - A9 未做 Test 独立秒表全流程演示；10m4.8s 来自最终 job DB/服务端计时，固定操作时间未单独计时。
 - A21 的「无明显错配」以文件名/首页主题/核心字段人工比对为主；B4 有 1 处局限未抽，仍达 ≥8/10 下限。
+- A25 的字符准确率由独立第二提取器 `pdfjs-dist` 与库内页文本对照（20/20 Dice=1），提取器独立、归一化复用项目 `normalizeForMatch`（NFKC/去空白标点）；确认抽取与 PDF 文本层一致，但不是人工逐字目检，也不是视觉 OCR 真值，两者均读取文本层。
 - A23 的 Chrome 证据为主会话 Chrome for Testing 截图 + Test 截图尺寸/内容复核；未由 Test 独立启动 Chrome。
 - A26 以 `Stop-Process -Force` 模拟断电/崩溃，未做物理断电；运行中第二标签只读提示未独立点击；A31 未执行干净 8GB 环境。
 - 测试期间未删除任何真实项目；临时 DB 位于系统临时目录；未新增实现文件；未修改 01–05、PRD、验收标准。
 
 ## 6. 最终判定
 
-**A1–A34：33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31 干净 8GB 环境）。0 Blocker / 0 Major / 0 Minor。**
+**A1–A34（共 34 项）：33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31 干净 8GB 环境）。0 Blocker / 0 Major / 0 Minor。**
 
-A25/CID 已修复并改判 PASS；A23 双浏览器 1366×768 已通过（Chrome for Testing 为官方 Chrome 构建）；A26 刷新/关闭重开/多标签、服务重启、断电/崩溃模拟（force-kill）均通过；A31 仍无 8GB 环境。当前版本 A1–A34 仅 A31 环境验收未完成，不应对外宣称 A1–A34 全量验收完成。
+A25/CID 已修复并改判 PASS，独立 `pdfjs-dist` 第二提取器 20 页字符准确率 min=avg=1.0、below95=0、Dice=1；A23 双浏览器 1366×768 已通过（Chrome for Testing 为官方 Chrome 构建）；A26 刷新/关闭重开/多标签、服务重启、断电/崩溃模拟（force-kill）均通过；A31 仍无 8GB 环境，Test 保持 BLOCKED，用户已接受该例外。按「用户例外接受」口径，A1–A34 的 34 项均已处理（33 PASS + 1 已接受例外）；Test 不把 A31 的 BLOCKED 改写为 PASS，故不写「34 PASS」。当前版本不应对外宣称 A1–A34 全量 Test 通过。

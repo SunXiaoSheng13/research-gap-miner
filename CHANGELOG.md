@@ -28,7 +28,7 @@
 | tests/report-m4-retest.md | v1.0 | 2026-11-30 20:58 | —（首版，无快照） |
 | tests/report-m4-runtime.md | v1.0 | 2026-12-01 00:05 | —（首版，无快照） |
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
-| tests/report-mvp-audit.md | v1.2 | 2026-12-01 20:59 | —（首版，无快照；A1–A34 审计） |
+| tests/report-mvp-audit.md | v1.3 | 2026-12-01 21:23 | —（首版，无快照；A1–A34 审计） |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
 | .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
@@ -61,14 +61,14 @@
 | 06-mvp/tests/m4-report-unit.js | v0.1 | 2026-11-30 19:18 | —（首版，无快照） |
 | 06-mvp/tests/m4-integration-unit.js | v0.2 | 2026-12-01 09:18 | versions/m4-integration-unit_v0.1_1130.js |
 | 06-mvp/tests/m4-fix-unit.js | v0.6 | 2026-11-30 22:27 | versions/m4-fix-unit_v0.5_1130.js |
-| 06-mvp/README.md | v0.15 | 2026-12-01 19:10 | versions/README_v0.14_1201.md |
-| README.md（仓库根） | v0.2 | 2026-12-01 19:10 | versions/README_root_v0.1_1201.md |
+| 06-mvp/README.md | v0.16 | 2026-12-01 21:20 | versions/README_v0.15_1201.md |
+| README.md（仓库根） | v0.3 | 2026-12-01 21:20 | versions/README_root_v0.2_1201.md |
 | LICENSE（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；MIT） |
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
 | 06-mvp/docs/index.html | v0.1 | 2026-12-01 00:15 | —（首版，无快照；Pages 演示副本） |
 | release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 20:52 | —（构建产物，无快照；可从 06-mvp 重建） |
-| release/GITHUB发布说明.md | v0.3 | 2026-12-01 19:10 | versions/GITHUB发布说明_v0.2_1201.md |
+| release/GITHUB发布说明.md | v0.4 | 2026-12-01 21:20 | versions/GITHUB发布说明_v0.3_1201.md |
 | .github/workflows/release.yml | v0.2 | 2026-12-01 19:10 | versions/release-workflow_v0.1_1201.yml |
 
 ## 变更记录格式
@@ -755,4 +755,12 @@
 - 测试状态：A1–A34 33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31）；A31 记为用户接受例外，不计 PASS
 - 结论：MVP 验收可在 A31 例外下签发；不改变 Release/Pages 或代码
 - 回滚方法：保留记录；如后续有 8GB 环境，补测 A31
+
+## A25/A23/A26 补证与最终统计 — 2026-12-01 21:20
+
+- 变更文件：06-mvp/README.md v0.16、README.md（根）v0.3、release/GITHUB发布说明.md v0.4（仅文档）；m3 v0.13/app v0.14 已在 v1.0.2
+- 变更原因：Accept 复核指出 A25 字符准确率未实测；用独立 `pdfjs-dist` 对 10 篇中文文献 20 页与库内页文本做 NFKC/去空白标点对照：20/20 归一化完全一致、Dice=1.0、below95=0；A23 Chrome for Testing 158/1366×768 实测；A26 强制杀进程断电模拟 interrupted+retry 通过
+- 测试状态：Test 最终 **33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31）**；A31 用户已接受例外，不计 PASS；0 Blocker/0 Major/0 Minor
+- 对应 dialog.md 记录：2026-12-01 21:20
+- 回滚方法：文档快照在 versions/；不改代码/Release
 
