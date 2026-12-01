@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 报告版本 | Test runtime A1–A34 v1.6（2026-12-01 22:20 +08:00；v1.6 追加 v1.0.3 发布包校验和/README/8GB smoke 补记，A31 仍为 8GB Job Object 模拟替代证据） |
+| 报告版本 | Test runtime A1–A34 v1.7（2026-12-01 22:34 +08:00；v1.7 追加 v1.0.3 Release 远端发布核验，A31 仍为 8GB Job Object 模拟替代证据） |
 | 被测服务 | `http://localhost:3001`；`/api/health` = `{ok:true,service:"06-mvp",m0:true}` |
 | 浏览器 | Edge 158.0.4370.45（Test 独立 CDP）；Chrome for Testing 158.0.8127.88（主会话 A23 实测，Test 复核 1366×768 截图） |
 | 最终 58 job（A25 修复后） | `31d40670-ad0b-4fb4-90d7-0bddac5aa734` / `proj-683718d1-e9b0-48f5-9b77-3a7fbaf338d4`「M5最终验收58篇-A25」 |
@@ -161,4 +161,5 @@ A25/CID 已修复并改判 PASS，独立 `pdfjs-dist` 第二提取器 20 页字�
 - **重建**：从 `06-mvp` 当前源码复制 `server.js`、`package*.json`、`.env.example`、`.gitignore`、`README.md`、`LICENSE`、`src/`、`public/`、`tests/`、`docs/`，排除 `.env`、`data/`、`node_modules/`、PDF/DB/日志；用 `ZipFile.CreateFromDirectory` 重建 `release/gapdesk-06-mvp-v1.0.zip`。
 - **包校验**：368,532 B、35 项；SHA-256 `9891380E5D3CF9898F7F133A1FDDEC2A6A885E3BDFE515CBE5D45C0E2D7F0D9E`；同目录 `gapdesk-06-mvp-v1.0.zip.sha256`；README 含 `34 PASS`/`48 分析`，不含旧 `49 分析`；无 `.env`/`data/`/`node_modules/`/PDF/DB/日志条目。
 - **8GB smoke**：新 ZIP 解压到干净临时目录，`npm install` 后用 Windows Job Object 限制 Node/Job 为 8GB，`PORT=3017` 启动：`health=true`、`invalidStatus=401`、`validRemaining=50`、`projectCount=0`、`appBytes=248511`、`hasStepMode=true`、`hasSixCharts=true`、`peakWorkingSetMB=73.1`。
-- **边界**：这是发布打包 smoke，不是完整 A1–A34 重测，也不是干净整机 8GB；远端 v1.0.3 Release 资产需在 tag 推送后另行核验。A31 仍按 §7 的替代证据口径。
+- **远端发布核验**：v1.0.3 tag `36ce5924c1641ed02a219421d1a92ccd47514fd6` 已推送；GitHub Release `v1.0.3` 已 published（2026-12-01T14:33:34Z），资产 `gapdesk-06-mvp-v1.0.zip` 368,532 B 与 `gapdesk-06-mvp-v1.0.zip.sha256` 90 B 均为 uploaded；checksum 资产内容为 `9891380E5D3CF9898F7F133A1FDDEC2A6A885E3BDFE515CBE5D45C0E2D7F0D9E  gapdesk-06-mvp-v1.0.zip`，与本地计算一致。因 HTTPS 到 GitHub 下载连接不稳定，远端 ZIP 全量重新下载在 294,912/368,532 B 超时，未独立重算远端 ZIP 哈希；已核对资产大小与 checksum 文本一致。
+- **边界**：这是发布打包 smoke，不是完整 A1–A34 重测，也不是干净整机 8GB。A31 仍按 §7 的替代证据口径。

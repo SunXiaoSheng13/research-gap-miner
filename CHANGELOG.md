@@ -29,7 +29,7 @@
 | tests/report-m4-retest.md | v1.0 | 2026-11-30 20:58 | —（首版，无快照） |
 | tests/report-m4-runtime.md | v1.0 | 2026-12-01 00:05 | —（首版，无快照） |
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
-| tests/report-mvp-audit.md | v1.6 | 2026-12-01 22:20 | versions/report-mvp-audit_v1.5_1201.md |
+| tests/report-mvp-audit.md | v1.7 | 2026-12-01 22:34 | versions/report-mvp-audit_v1.6_1201.md |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
 | .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
@@ -792,4 +792,13 @@
 - Smoke：8GB Job Object 下 health 200、无效码 401、有效测试码 200/remaining 50、`/app` 248,511 B、峰值工作集 73.1MB；不改产品代码，不重跑 58
 - 对应 dialog.md 记录：2026-12-01 22:20（执行）与 22:10（变更申请）
 - 回滚方法：从 versions/ 恢复文档；ZIP 可从 06-mvp 重新构建；旧 v1.0.2 资产保留，不删除历史 Release
+
+## v1.0.3 Release 远端发布核验 — 2026-12-01 22:34
+
+- 变更文件：tests/report-mvp-audit.md v1.6→v1.7、CHANGELOG.md、dialog.md
+- 变更原因：tag v1.0.3 推送后核验 GitHub Release 资产
+- 发布：Release `v1.0.3` published（2026-12-01T14:33:34Z）；tag `36ce5924c1641ed02a219421d1a92ccd47514fd6`；资产 ZIP 368,532 B + `.sha256` 90 B 均 uploaded
+- 校验：远端 checksum 内容 `9891380E…D9E  gapdesk-06-mvp-v1.0.zip` 与本地一致；远端 ZIP 全量下载在 294,912/368,532 B 超时，未独立重算远端 ZIP 哈希
+- 对应 dialog.md 记录：2026-12-01 22:34
+- 回滚方法：保留 v1.0.3 发布与资产；文档快照在 versions/
 
