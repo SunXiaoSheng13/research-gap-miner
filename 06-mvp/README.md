@@ -29,9 +29,13 @@ M0 可以在没有 LLM Key 时启动；M1/M2/M3 的真实分析需要 `.env` 三
 
 ## GitHub Pages 静态演示（docs/）
 
-`docs/index.html` 是基于 05 原型的**纯静态样例演示**：不设激活码、不读取 PDF、不调用 API、预载 60 个样例文件，页面固定标识“演示，不进行真实分析”。本地可直接用浏览器打开；GitHub Pages 将站点目录设为 `docs/` 即可。
+`docs/index.html` 是基于 05 原型的**纯静态样例演示**：不设激活码、不读取 PDF、不调用 API、预载 60 个样例文件，页面固定标识“演示，不进行真实分析”。本地可直接用浏览器打开。
 
-部署后的地址形如 `https://<github用户名>.github.io/<仓库名>/`（尚未创建仓库/部署，README 不虚构链接）。发布时不要把 `.env`、`data/`、激活码、数据库或 PDF 提交仓库。
+已部署：
+- GitHub Pages：<https://SunXiaoSheng13.github.io/research-gap-miner/>
+- Windows 本地完整版 Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.0>
+
+发布时不要把 `.env`、`data/`、激活码、数据库或 PDF 提交仓库。
 
 ## 六步工作台（/app）
 

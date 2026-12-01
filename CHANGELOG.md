@@ -60,7 +60,9 @@
 | 06-mvp/tests/m4-report-unit.js | v0.1 | 2026-11-30 19:18 | —（首版，无快照） |
 | 06-mvp/tests/m4-integration-unit.js | v0.2 | 2026-12-01 09:18 | versions/m4-integration-unit_v0.1_1130.js |
 | 06-mvp/tests/m4-fix-unit.js | v0.6 | 2026-11-30 22:27 | versions/m4-fix-unit_v0.5_1130.js |
-| 06-mvp/README.md | v0.13 | 2026-12-01 12:50 | versions/README_v0.12_1201.md |
+| 06-mvp/README.md | v0.14 | 2026-12-01 13:35 | versions/README_v0.13_1201.md |
+| README.md（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；发布入口） |
+| LICENSE（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；MIT） |
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
 | 06-mvp/docs/index.html | v0.1 | 2026-12-01 00:15 | —（首版，无快照；Pages 演示副本） |
@@ -687,3 +689,18 @@
 - 变更原因：旧包不含 M5 六图/A13/A14/A16/A28/A29；从最终代码重建，含 docs 静态演示，排除 .env/data/node_modules/激活码/DB/PDF
 - 测试状态：干净临时目录解压、npm install、PORT=3013 启动、/api/health 200、生成 activation-codes.txt、app 含逐步模式标记；未做干净 8GB 真实分析
 - 回滚方法：从旧快照/代码重建；不删除历史包记录
+
+## GitHub Pages / Release 上线 — 2026-12-01 13:35
+
+- 变更文件：README.md（仓库根，新建）、LICENSE（仓库根，新建）、06-mvp/README.md v0.13→v0.14；.github/workflows/release.yml
+- 变更原因：用户在 GitHub Settings→Pages 启用 main `/docs`；Pages 上线并验证，Release v1.0.0 已由 tag workflow 创建
+- 实测：Pages `https://SunXiaoSheng13.github.io/research-gap-miner/` HTTP 200，LEN 98,990；Edge 实跑登录隐藏、60 样例文件/999 次、固定演示标识、无 `localhost:3000` API 请求、0 JS 异常；Release `https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.0` asset `gapdesk-06-mvp-v1.0.zip` 365,830 B；仓库根 README 添加 Pages/Release/安装/限制/许可证入口，根 LICENSE 为 MIT
+- 对应 dialog.md 记录：2026-12-01 13:35 一条
+- 回滚方法：Pages 可在仓库 Settings→Pages 关闭；Release 可删除 tag/release；README/LICENSE 首版保留
+
+## Pages workflow 调整 — 2026-12-01 13:25
+
+- 变更文件：.github/workflows/pages.yml（删除）
+- 变更原因：`GITHUB_TOKEN` 无权创建 Pages site（`Resource not accessible by integration`）；改由用户一次性 Settings→Pages 的 branch `/docs` 部署，避免每次 push 产生失败 workflow；保留 release.yml
+- 测试状态：用户已启用 Pages，URL 200；后续 push 不再触发 Pages workflow
+- 回滚方法：如改用 Actions 部署，可从 Git 历史恢复 pages.yml 并授予 Pages 写权限
