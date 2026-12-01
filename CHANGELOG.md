@@ -28,6 +28,7 @@
 | tests/report-m4-retest.md | v1.0 | 2026-11-30 20:58 | —（首版，无快照） |
 | tests/report-m4-runtime.md | v1.0 | 2026-12-01 00:05 | —（首版，无快照） |
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
+| tests/report-mvp-audit.md | v1.2 | 2026-12-01 20:59 | —（首版，无快照；A1–A34 审计） |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
 | .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
@@ -736,4 +737,14 @@
 - 变更原因：A25 审计发现 N01 CID 乱码被分析；修复后重建 Release，确保 v1.0.2 资产与最终代码一致
 - 实测：最终 58 job `31d40670…` succeeded 604,812ms（10m4.8），58 上传/48 分析/10 排除/0 失败（8 扫描+1 CID+1 同题去重），30 缺口/5 选题/5 可行性/42 证据；N01 `FILE_CID_GARBLED` 无卡；A3 20/20；ZIP 368,332 B/35 entries；待 tag v1.0.2 release 验证
 - 回滚方法：旧包从 versions/ 或重新构建；不删除历史
+
+## A1–A34 全量补测 v1.2 — 2026-12-01 20:59
+
+- 变更文件：tests/report-mvp-audit.md（新建，Test 全量审计报告）
+- 变更原因：用户要求完成 MVP 验收；Test 独立补测 A1–A34，主会话修复 A25 CID 乱码
+- 测试结果：**33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31 干净 Windows 11 8GB）**，0 Blocker/0 Major/0 Minor；A25 修复后最终 58 job 48 分析/10 排除/0 失败、30 缺口/5 选题/5 可行性/42 证据、10m4.8s；A3 20/20；A23 Chrome for Testing 158 1366×768；A26 断电模拟 interrupted+retry
+- Release v1.0.2：asset 368,332 B；Pages 200
+- 对应 dialog.md 记录：2026-12-01 20:59 一条
+- 结论：A1–A34 除 A31 外全部 PASS；A31 需干净 8GB 环境或用户书面豁免，不能宣称全量验收完成
+- 回滚方法：首版；如需废弃保留并登记新版本
 
