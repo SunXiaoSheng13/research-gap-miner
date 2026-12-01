@@ -46,7 +46,7 @@ npm start
 ## 已知限制
 
 - 当前实现覆盖 M0–M5 的核心产品能力（六图、D-11 去重、逐步模式、100 文件/3000 页、A28/A29 等）。
-- A1–A34 当前 **33 PASS / 0 FAIL / 1 BLOCKED**：A31 干净 Windows 11 8GB 未实测，用户已接受该环境例外；A23 Chrome 158/1366×768、A30/A32–A34 Pages/Release/README/演示已完成。A31 不是实测 PASS。
+- A1–A34 按**用户终裁**为 **34 PASS / 0 FAIL / 0 BLOCKED**：A31 采用 8GB Job Object 模拟作为替代证据（用户 2026-12-01 确认），**不是干净 Windows 11 整机 8GB 实测**；A23 Chrome 158/1366×768、A30/A32–A34 Pages/Release/README/演示已完成。对外须同时保留 A31 的替代证据限制。
 - A14 逐步控制不支持跨进程/重启继续；retry 只验码不扣次；详见产品 README。
 - 本项目不承诺生产级并发、云端多用户或公网完整分析服务。
 

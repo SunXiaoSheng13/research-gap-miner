@@ -28,7 +28,7 @@
 | tests/report-m4-retest.md | v1.0 | 2026-11-30 20:58 | —（首版，无快照） |
 | tests/report-m4-runtime.md | v1.0 | 2026-12-01 00:05 | —（首版，无快照） |
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
-| tests/report-mvp-audit.md | v1.4 | 2026-12-01 21:45 | versions/report-mvp-audit_v1.3_1201.md |
+| tests/report-mvp-audit.md | v1.5 | 2026-12-01 21:55 | versions/report-mvp-audit_v1.4_1201.md |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
 | .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
@@ -61,8 +61,8 @@
 | 06-mvp/tests/m4-report-unit.js | v0.1 | 2026-11-30 19:18 | —（首版，无快照） |
 | 06-mvp/tests/m4-integration-unit.js | v0.2 | 2026-12-01 09:18 | versions/m4-integration-unit_v0.1_1130.js |
 | 06-mvp/tests/m4-fix-unit.js | v0.6 | 2026-11-30 22:27 | versions/m4-fix-unit_v0.5_1130.js |
-| 06-mvp/README.md | v0.16 | 2026-12-01 21:20 | versions/README_v0.15_1201.md |
-| README.md（仓库根） | v0.3 | 2026-12-01 21:20 | versions/README_root_v0.2_1201.md |
+| 06-mvp/README.md | v0.17 | 2026-12-01 21:55 | versions/README_v0.16_1201.md |
+| README.md（仓库根） | v0.4 | 2026-12-01 21:55 | versions/README_root_v0.3_1201.md |
 | LICENSE（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；MIT） |
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
@@ -772,4 +772,13 @@
 - 测试状态：**仍为 33 PASS / 0 FAIL / 0 PARTIAL / 1 BLOCKED（A31）**；8GB Job Object 是内存上限模拟，不是干净 Windows 11 整机 8GB 实测，不把 A31 改写为 PASS
 - 对应 dialog.md 记录：2026-12-01 21:45
 - 回滚方法：从 versions/report-mvp-audit_v1.3_1201.md 恢复报告 v1.3；不改代码/Release
+
+## A31 用户确认模拟替代证据，MVP 34 PASS — 2026-12-01 21:55
+
+- 变更文件：tests/report-mvp-audit.md v1.4→v1.5、06-mvp/README.md v0.16→v0.17、README.md（根）v0.3→v0.4、CHANGELOG.md、dialog.md
+- 变更原因：用户明确输入「这次模拟作为替代证据并确认通过」，确认 8GB Job Object 模拟可作为 A31 替代证据
+- 测试状态：A1–A34 按用户终裁 **34 PASS / 0 FAIL / 0 PARTIAL / 0 BLOCKED**；A31 记为 **PASS（替代证据）**，不是干净 Windows 11 整机 8GB 实测
+- 证据：A31 health 200、无效码 401、有效码 200/remaining 50、`/app` 248,511 B、峰值 73.5MB；报告 §7
+- 对应 dialog.md 记录：2026-12-01 21:55
+- 回滚方法：从 versions/report-mvp-audit_v1.4_1201.md、versions/README_v0.16_1201.md、versions/README_root_v0.3_1201.md 恢复；不改代码/Release
 
