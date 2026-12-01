@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选题工作台 · M1 核心链</title>
+  <style>
+    :root {
+      --ink: #1e2a36;
+      --navy: #1f3a5f;
+      --teal: #2a7f7f;
+      --cream: #f7f4ed;
+      --paper: #fffdf8;
+      --line: #ddd6c8;
+      --muted: #6b7785;
+      --red: #a63d40;
+      --amber: #9a6b1f;
+      --green: #2d6a4f;
+      --blue: #2f5d8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .top {
+      background: #173451;
+      color: #fff;
+      padding: 30px 24px 26px;
+    }
+    .top-inner { max-width: 1180px; margin: 0 auto; }
+    .tag {
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, .5);
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    h1 { font-size: 28px; margin: 10px 0 6px; letter-spacing: .02em; }
+    .top p { margin: 0; color: #d9e4ef; font-size: 14px; }
+    .boundary {
+      display: inline-block;
+      margin-top: 14px;
+      background: #fff4d6;
+      color: #6b4a00;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    main { max-width: 1180px; margin: 26px auto 60px; padding: 0 24px; }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 28px rgba(31, 58, 95, .06);
+      margin-bottom: 18px;
+    }
+    h2 { color: var(--navy); font-size: 19px; margin: 0 0 12px; }
+    h3 { color: var(--navy); font-size: 16px; margin: 0 0 8px; }
+    .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+    .file-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      border: 1px dashed #b9b0a0;
+      border-radius: 12px;
+      padding: 18px;
+      background: #fbf8f1;
+    }
+    .file-label {
+      display: inline-block;
+      background: var(--navy);
+      color: #fff;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #2c507c; }
+    input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .file-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+    .file-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid #e7e0d4;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .file-list .muted { color: var(--muted); white-space: nowrap; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #start { background: var(--teal); color: #fff; }
+    #start:hover:not(:disabled) { background: #236d6d; }
+    button.secondary { background: #e9e3d8; color: var(--ink); }
+    button.secondary:hover { background: #ddd5c7; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+      background: #fbf8f1;
+      font-size: 13px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .stage.running { border-color: var(--teal); color: var(--teal); background: #eef7f5; font-weight: 700; }
+    .stage.done { border-color: #a8cbb8; color: var(--green); background: #f0f8f3; font-weight: 700; }
+    .stage.failed { border-color: #dfb3b3; color: var(--red); background: #fdf1f0; font-weight: 700; }
+    .progress-text {
+      margin-top: 10px;
+      min-height: 24px;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .error-box {
+      background: #fdf1f0;
+      border: 1px solid #dfb3b3;
+      color: #7c2b2f;
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      background: #fbf8f1;
+      border: 1px solid #e7e0d4;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat strong { display: block; font-size: 23px; color: var(--navy); line-height: 1.2; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .warning-list {
+      margin: 12px 0 0;
+      padding-left: 20px;
+      color: var(--amber);
+      font-size: 13px;
+    }
+    .doc-list { display: grid; gap: 8px; }
+    .doc-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid #e7e0d4;
+      background: #fff;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .doc-row .doc-name { font-weight: 700; word-break: break-all; }
+    .doc-row .doc-meta { color: var(--muted); }
+    .doc-row.bad { border-color: #dfb3b3; background: #fff8f7; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    .doc-card, .gap-card, .topic-card {
+      background: #fff;
+      border: 1px solid #e2dacc;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title h3 { margin: 0; font-size: 15px; word-break: break-all; }
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.e1 { background: #e4f3e9; color: var(--green); border: 1px solid #b7d8c3; }
+    .badge.e2 { background: #e8f0f8; color: var(--blue); border: 1px solid #b9cde2; }
+    .badge.e3 { background: #fff1d8; color: var(--amber); border: 1px solid #e5c98d; }
+    .badge.ok { background: #eef7f5; color: var(--teal); border: 1px solid #b9d9d6; }
+    .badge.warn { background: #fff1d8; color: var(--amber); border: 1px solid #e5c98d; }
+    .badge.bad { background: #fdf1f0; color: var(--red); border: 1px solid #dfb3b3; }
+    .badge.type { background: #f0ede6; color: #4e5965; border: 1px solid #ddd6c8; }
+    .fields { display: grid; gap: 6px; margin: 0; font-size: 13px; }
+    .fields div { display: grid; grid-template-columns: 72px 1fr; gap: 8px; }
+    .fields dt { color: var(--muted); }
+    .fields dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .subsection { margin-top: 12px; border-top: 1px dashed #e2dacc; padding-top: 10px; }
+    .subsection h4 { margin: 0 0 6px; font-size: 13px; color: var(--navy); }
+    .evidence-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+    .evidence {
+      background: #fbf8f1;
+      border-left: 3px solid #cbbfa9;
+      border-radius: 0 7px 7px 0;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+    .evidence .quote { margin: 4px 0; white-space: pre-wrap; word-break: break-word; }
+    .evidence .meta { color: var(--muted); }
+    .empty { color: var(--muted); font-size: 13px; }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .section-head h2 { margin: 0; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .gap-list { display: grid; gap: 12px; }
+    .gap-card.e3-card { background: #fffaf0; border-color: #e5c98d; }
+    .gap-title { font-weight: 700; color: var(--navy); margin: 0 0 3px; }
+    .reason { color: #4e5965; font-size: 13px; margin: 6px 0; white-space: pre-wrap; }
+    .topic-card .topic-name { color: var(--navy); font-size: 17px; font-weight: 700; margin: 0 0 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .chip {
+      background: #f0ede6;
+      border: 1px solid #ddd6c8;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      color: #4e5965;
+    }
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      margin-top: 26px;
+    }
+    [hidden] { display: none !important; }
+    @media (max-width: 720px) {
+      .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .top { padding: 22px 16px; }
+      main { padding: 0 16px; }
+      .panel { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <span class="tag">M1 · 核心垂直切片</span>
+      <h1>输入文献 → 抽取 → 缺口 → 带证据选题</h1>
+      <p>本机同步分析，PDF 原文只在本地解析；仅页级文本发送给已配置的模型 API。</p>
+      <div class="boundary">M1 核心链需激活码（只验不扣次）；60 篇全量/导出未完成</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>1. 选择 PDF（1–10 篇）</h2>
+      <form id="analyze-form">
+        <div class="file-box">
+          <label class="file-label" for="files">选择 PDF 文件</label>
+          <input id="files" name="files" type="file" accept=".pdf,application/pdf" multiple>
+          <span class="hint">单文件 ≤50 MB，总计 ≤500 MB，总页数 ≤500</span>
+        </div>
+        <ul id="file-list" class="file-list" aria-live="polite"></ul>
+        <div class="actions">
+          <button id="start" type="submit" disabled>开始分析</button>
+          <button id="clear" type="button" class="secondary">清空</button>
+        </div>
+        <p class="hint">同步接口：页面会在服务端完成全部分析后一次性展示结果，期间可看到已用时和当前请求状态。</p>
+      </form>
+
+      <div id="stages" class="stages" aria-label="分析阶段">
+        <div class="stage" data-stage="parse">PDF 解析</div>
+        <div class="stage" data-stage="extract">文献卡抽取</div>
+        <div class="stage" data-stage="gaps">缺口校验</div>
+        <div class="stage" data-stage="topics">选题生成</div>
+      </div>
+      <div id="progress-text" class="progress-text" aria-live="polite">尚未开始。</div>
+    </section>
+
+    <div id="error-box" class="error-box" hidden></div>
+
+    <section id="summary-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>分析概览</h2>
+        <p id="job-line"></p>
+      </div>
+      <div id="summary-grid" class="summary-grid"></div>
+      <ul id="warning-list" class="warning-list"></ul>
+    </section>
+
+    <section id="documents-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>文献与解析状态</h2>
+        <p>只展示摘要；完整页级原文保留在本地内存中，用于证据核对。</p>
+      </div>
+      <div id="documents" class="doc-list"></div>
+    </section>
+
+    <section id="cards-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>文献卡</h2>
+        <p>局限 / future work 的 quote 已经服务端规范化匹配；未核实项不进入正式缺口。</p>
+      </div>
+      <div id="cards" class="card-grid"></div>
+    </section>
+
+    <section id="gaps-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>正式缺口（E1 / E2）</h2>
+        <p>每条证据均通过原文与页码校验；不满足证据规则的缺口不会出现在这里。</p>
+      </div>
+      <div id="formal-gaps" class="gap-list"></div>
+    </section>
+
+    <section id="e3-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>E3 待核实线索</h2>
+        <p>模型推断，不参与正式缺口计数，不作为选题依据。</p>
+      </div>
+      <div id="e3-list" class="gap-list"></div>
+    </section>
+
+    <section id="topics-section" class="panel" hidden>
+      <div class="section-head">
+        <h2>候选选题</h2>
+        <p>每个选题只关联上方正式缺口；证据由关联缺口自动汇总。</p>
+      </div>
+      <div id="topics" class="card-grid"></div>
+    </section>
+
+    <p class="footer-note">M1 只验证核心链，不构成 A1–A34 验收结论。当前未实现：60 篇全量、报告导出、历史恢复；分析需激活码（只验不扣次）。完整产品请使用 <a href="/app">/app</a>。</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_FILES = 10;
+      var MAX_FILE_SIZE = 50 * 1024 * 1024;
+      var MAX_TOTAL_SIZE = 500 * 1024 * 1024;
+      var form = document.getElementById('analyze-form');
+      var input = document.getElementById('files');
+      var fileList = document.getElementById('file-list');
+      var startButton = document.getElementById('start');
+      var clearButton = document.getElementById('clear');
+      var stagesElement = document.getElementById('stages');
+      var progressText = document.getElementById('progress-text');
+      var errorBox = document.getElementById('error-box');
+      var summarySection = document.getElementById('summary-section');
+      var summaryGrid = document.getElementById('summary-grid');
+      var warningList = document.getElementById('warning-list');
+      var jobLine = document.getElementById('job-line');
+      var documentsSection = document.getElementById('documents-section');
+      var documentsElement = document.getElementById('documents');
+      var cardsSection = document.getElementById('cards-section');
+      var cardsElement = document.getElementById('cards');
+      var gapsSection = document.getElementById('gaps-section');
+      var formalGapsElement = document.getElementById('formal-gaps');
+      var e3Section = document.getElementById('e3-section');
+      var e3Element = document.getElementById('e3-list');
+      var topicsSection = document.getElementById('topics-section');
+      var topicsElement = document.getElementById('topics');
+      var state = { files: [], analyzing: false, timer: null, startedAt: 0 };
+
+      function escapeHtml(value) {
+        return String(value === undefined || value === null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function textOrDash(value) {
+        var text = value === undefined || value === null ? '' : String(value).trim();
+        return text ? escapeHtml(text) : '—';
+      }
+
+      function formatBytes(bytes) {
+        var value = Number(bytes) || 0;
+        if (value >= 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
+        if (value >= 1024) return (value / 1024).toFixed(1) + ' KB';
+        return value + ' B';
+      }
+
+      function formatMs(ms) {
+        var value = Number(ms) || 0;
+        if (value < 1000) return value + ' ms';
+        return (value / 1000).toFixed(1) + ' 秒';
+      }
+
+      function stageName(stage) {
+        var map = {
+          upload: '上传校验',
+          parse: 'PDF 解析',
+          extract: '文献卡抽取',
+          gaps: '缺口校验',
+          topics: '选题生成',
+          jobs: '任务记录',
+          pipeline: '流水线'
+        };
+        return map[stage] || stage || '未知阶段';
+      }
+
+      function stageKey(stage) {
+        if (stage === 'upload' || stage === 'parse') return 'parse';
+        if (stage === 'extract') return 'extract';
+        if (stage === 'gaps') return 'gaps';
+        if (stage === 'topics') return 'topics';
+        return 'parse';
+      }
+
+      function resetStages() {
+        Array.prototype.forEach.call(stagesElement.querySelectorAll('.stage'), function (node) {
+          node.classList.remove('running', 'done', 'failed');
+        });
+      }
+
+      function markStage(stage, className) {
+        var node = stagesElement.querySelector('[data-stage="' + stageKey(stage) + '"]');
+        if (node) {
+          node.classList.remove('running', 'done', 'failed');
+          node.classList.add(className);
+        }
+      }
+
+      function clearError() {
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+      }
+
+      function showError(message, stage, code, jobId) {
+        var lines = [];
+        lines.push('分析失败 · 阶段：' + stageName(stage));
+        if (code) lines.push('错误码：' + code);
+        lines.push(message || '未知错误');
+        if (jobId) lines.push('任务 ID：' + jobId);
+        errorBox.textContent = lines.join('\n');
+        errorBox.hidden = false;
+      }
+
+      function resetResults() {
+        summarySection.hidden = true;
+        documentsSection.hidden = true;
+        cardsSection.hidden = true;
+        gapsSection.hidden = true;
+        e3Section.hidden = true;
+        topicsSection.hidden = true;
+        summaryGrid.innerHTML = '';
+        warningList.innerHTML = '';
+        documentsElement.innerHTML = '';
+        cardsElement.innerHTML = '';
+        formalGapsElement.innerHTML = '';
+        e3Element.innerHTML = '';
+        topicsElement.innerHTML = '';
+        jobLine.textContent = '';
+      }
+
+      function validateSelection(files) {
+        var selected = Array.prototype.slice.call(files || []);
+        if (selected.length === 0) return { error: '请选择 1–10 个 PDF 文件。' };
+        if (selected.length > MAX_FILES) return { error: '一次最多上传 10 个 PDF，当前选择了 ' + selected.length + ' 个。' };
+        var total = 0;
+        for (var i = 0; i < selected.length; i += 1) {
+          var file = selected[i];
+          if (!/\.pdf$/i.test(file.name)) return { error: '不是 PDF 文件：' + file.name };
+          if (file.size > MAX_FILE_SIZE) return { error: '单个文件不能超过 50 MB：' + file.name };
+          total += file.size;
+        }
+        if (total > MAX_TOTAL_SIZE) return { error: '文件总大小不能超过 500 MB。' };
+        return { files: selected, total: total };
+      }
+
+      function renderFileList() {
+        fileList.innerHTML = state.files.map(function (file) {
+          return '<li><span>' + escapeHtml(file.name) + '</span><span class="muted">' + formatBytes(file.size) + '</span></li>';
+        }).join('');
+      }
+
+      function updateStartButton() {
+        startButton.disabled = state.analyzing || state.files.length === 0;
+        startButton.textContent = state.analyzing ? '分析中…' : '开始分析';
+        clearButton.disabled = state.analyzing;
+        input.disabled = state.analyzing;
+      }
+
+      function applySelection(files) {
+        var result = validateSelection(files);
+        resetResults();
+        resetStages();
+        clearError();
+        if (result.error) {
+          state.files = [];
+          renderFileList();
+          progressText.textContent = result.error;
+          updateStartButton();
+          return;
+        }
+        state.files = result.files;
+        renderFileList();
+        progressText.textContent = '已选择 ' + result.files.length + ' 个 PDF，总计 ' + formatBytes(result.total) + '。点击开始分析。';
+        updateStartButton();
+      }
+
+      input.addEventListener('change', function () {
+        applySelection(input.files);
+      });
+
+      clearButton.addEventListener('click', function () {
+        if (state.analyzing) return;
+        input.value = '';
+        state.files = [];
+        renderFileList();
+        resetResults();
+        resetStages();
+        clearError();
+        progressText.textContent = '尚未开始。';
+        updateStartButton();
+      });
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (state.analyzing) return;
+        var validation = validateSelection(input.files);
+        if (validation.error) {
+          progressText.textContent = validation.error;
+          return;
+        }
+        var activationCode = window.prompt('请输入激活码（完整产品请使用 /app）');
+        if (activationCode === null) {
+          progressText.textContent = '已取消输入激活码，未发起分析。';
+          return;
+        }
+        activationCode = activationCode.trim();
+        if (!activationCode) {
+          progressText.textContent = '激活码为空，未发起分析。';
+          return;
+        }
+        state.files = validation.files;
+        state.analyzing = true;
+        state.startedAt = Date.now();
+        updateStartButton();
+        clearError();
+        resetResults();
+        resetStages();
+        markStage('parse', 'running');
+        progressText.textContent = '阶段：服务端同步执行中（PDF 解析 → 文献卡抽取 → 缺口校验 → 选题生成）；已用时 0 秒。';
+
+        state.timer = window.setInterval(function () {
+          var seconds = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+          progressText.textContent = '阶段：服务端同步执行中（PDF 解析 → 文献卡抽取 → 缺口校验 → 选题生成）；已用时 ' + seconds + ' 秒。';
+        }, 1000);
+
+        var formData = new FormData();
+        state.files.forEach(function (file) {
+          formData.append('files', file, file.name);
+        });
+
+        try {
+          var response = await fetch('/api/m1/analyze', {
+            method: 'POST',
+            headers: { 'x-activation-code': activationCode },
+            body: formData
+          });
+          var payload;
+          try {
+            payload = await response.json();
+          } catch (_) {
+            throw {
+              stage: '请求',
+              code: 'BAD_RESPONSE',
+              message: '服务端返回了非 JSON 响应（HTTP ' + response.status + '）。'
+            };
+          }
+          if (!response.ok || !payload.ok) {
+            var stage = payload.stage || 'pipeline';
+            markStage(stage, 'failed');
+            showError(payload.error || '分析失败。', stage, payload.code, payload.jobId);
+            progressText.textContent = '阶段：' + stageName(stage) + '失败；修正问题后可再次点击开始分析。';
+            return;
+          }
+          renderResult(payload);
+        } catch (error) {
+          markStage(error.stage || 'pipeline', 'failed');
+          showError(error.message || '网络请求失败。', error.stage || '请求', error.code || 'NETWORK', null);
+          progressText.textContent = '阶段：请求失败；请确认本地服务仍在 3001 端口运行，然后重试。';
+        } finally {
+          state.analyzing = false;
+          if (state.timer) {
+            window.clearInterval(state.timer);
+            state.timer = null;
+          }
+          updateStartButton();
+        }
+      });
+
+      function renderResult(payload) {
+        var stats = payload.stats || {};
+        summarySection.hidden = false;
+        Array.prototype.forEach.call(stagesElement.querySelectorAll('.stage'), function (node) {
+          node.classList.remove('running', 'failed');
+          node.classList.add('done');
+        });
+        var timings = stats.stageMs || {};
+        progressText.textContent = '阶段：已完成 · 解析 ' + formatMs(timings.parse) +
+          ' · 抽取 ' + formatMs(timings.extract) +
+          ' · 缺口 ' + formatMs(timings.gaps) +
+          ' · 选题 ' + formatMs(timings.topics) +
+          ' · 总耗时 ' + formatMs(stats.durationMs);
+        jobLine.textContent = payload.jobId ? ('任务 ID：' + payload.jobId) : '任务记录未返回';
+
+        var statItems = [
+          ['篇数（上传/分析）', (stats.documentsUploaded || 0) + ' / ' + (stats.documentsAnalyzed || 0)],
+          ['文献卡', stats.cards || 0],
+          ['正式缺口', stats.gaps || 0],
+          ['E3 待核实', stats.e3 || 0],
+          ['选题', stats.topics || 0],
+          ['已核验证据', stats.evidenceVerified || 0]
+        ];
+        summaryGrid.innerHTML = statItems.map(function (item) {
+          return '<div class="stat"><strong>' + escapeHtml(item[1]) + '</strong><span>' + escapeHtml(item[0]) + '</span></div>';
+        }).join('');
+
+        warningList.innerHTML = (payload.warnings || []).map(function (warning) {
+          return '<li>' + escapeHtml(warning) + '</li>';
+        }).join('');
+        warningList.hidden = !(payload.warnings && payload.warnings.length);
+
+        renderDocuments(payload.documents || []);
+        renderCards(payload.cards || []);
+        renderGaps(payload.gaps || []);
+        renderE3(payload.e3 || []);
+        renderTopics(payload.topics || []);
+      }
+
+      function renderDocuments(documents) {
+        documentsElement.innerHTML = documents.map(function (doc) {
+          var bad = doc.parseError || doc.extractionError || doc.excludedReason;
+          var status = '';
+          if (doc.parseError) status = '解析失败';
+          else if (doc.excludedReason) status = doc.excludedReason;
+          else if (doc.extractionError) status = '抽取失败：' + doc.extractionError;
+          else status = '已解析';
+          var meta = doc.pageCount + ' 页 · ' + doc.textLength + ' 字符 · 中文 ' + (doc.chineseChars || 0) + ' · 拉丁 ' + (doc.latinChars || 0);
+          return '<div class="doc-row' + (bad ? ' bad' : '') + '">' +
+            '<div><div class="doc-name">' + escapeHtml(doc.name) + '</div>' +
+            '<div class="doc-meta">' + escapeHtml(meta) + '</div></div>' +
+            '<div class="doc-meta">' + escapeHtml(status) + (doc.parseError ? '：' + escapeHtml(doc.parseError) : '') + '</div>' +
+            '</div>';
+        }).join('') || '<p class="empty">暂无文献。</p>';
+        documentsSection.hidden = false;
+      }
+
+      function evidenceHtml(item) {
+        var verified = item && item.verified;
+        var badge = verified
+          ? '<span class="badge ok">原文已核验</span>'
+          : '<span class="badge bad">未核实</span>';
+        var reason = !verified && item && item.reason
+          ? '<span class="badge warn">' + escapeHtml(item.reason) + '</span>'
+          : '';
+        var relocated = item && item.matchType === 'relocated'
+          ? '<span class="badge warn">页码已重定位</span>'
+          : '';
+        return '<li class="evidence">' +
+          '<div class="meta">第 ' + escapeHtml(item.page || '—') + ' 页 ' + badge + ' ' + reason + ' ' + relocated + '</div>' +
+          '<div class="quote">“' + escapeHtml(item.quote || '') + '”</div>' +
+          '</li>';
+      }
+
+      function evidenceBlock(title, items) {
+        var list = items || [];
+        if (!list.length) {
+          return '<div class="subsection"><h4>' + escapeHtml(title) + '</h4><p class="empty">未找到可核验的作者自述。</p></div>';
+        }
+        return '<div class="subsection"><h4>' + escapeHtml(title) + '</h4><ul class="evidence-list">' +
+          list.map(evidenceHtml).join('') + '</ul></div>';
+      }
+
+      function renderCards(cards) {
+        cardsElement.innerHTML = cards.map(function (card) {
+          return '<article class="doc-card">' +
+            '<div class="card-title"><h3>' + escapeHtml(card.documentName) + '</h3></div>' +
+            '<dl class="fields">' +
+            '<div><dt>研究问题</dt><dd>' + textOrDash(card.research_question) + '</dd></div>' +
+            '<div><dt>方法</dt><dd>' + textOrDash(card.method) + '</dd></div>' +
+            '<div><dt>数据</dt><dd>' + textOrDash(card.data) + '</dd></div>' +
+            '<div><dt>场景</dt><dd>' + textOrDash(card.scenario) + '</dd></div>' +
+            '<div><dt>结论</dt><dd>' + textOrDash(card.conclusion) + '</dd></div>' +
+            '</dl>' +
+            (card.keywords && card.keywords.length
+              ? '<div class="chips">' + card.keywords.map(function (keyword) {
+                return '<span class="chip">' + escapeHtml(keyword) + '</span>';
+              }).join('') + '</div>'
+              : '') +
+            evidenceBlock('局限（原句）', card.limitations) +
+            evidenceBlock('Future work（原句）', card.future_work) +
+            '</article>';
+        }).join('') || '<p class="empty">没有成功的文献卡。</p>';
+        cardsSection.hidden = false;
+      }
+
+      function gapEvidenceHtml(evidence) {
+        return (evidence || []).map(function (item) {
+          var verified = item && item.verified === true;
+          return '<li class="evidence">' +
+            '<div class="meta">' + escapeHtml(item.documentName) + ' · 第 ' + escapeHtml(item.page || '—') + ' 页 ' +
+            '<span class="badge ' + (verified ? 'ok' : 'bad') + '">' + (verified ? '原文已核验' : '未核实') + '</span>' +
+            (item.matchType === 'relocated' ? ' <span class="badge warn">页码已重定位</span>' : '') + '</div>' +
+            '<div class="quote">“' + escapeHtml(item.quote || '') + '”</div>' +
+            '</li>';
+        }).join('');
+      }
+
+      function renderGaps(gaps) {
+        formalGapsElement.innerHTML = gaps.map(function (gap) {
+          var badgeClass = gap.level === 'E1' ? 'e1' : 'e2';
+          return '<article class="gap-card">' +
+            '<div class="card-title">' +
+            '<span class="badge ' + badgeClass + '">' + escapeHtml(gap.level) + '</span>' +
+            '<span class="badge type">' + escapeHtml(gap.type) + '</span>' +
+            '<span class="badge type">' + escapeHtml(gap.id) + '</span>' +
+            '<span class="badge type">' + (gap.docCount || 0) + ' 篇文献</span>' +
+            '</div>' +
+            '<p class="gap-title">' + escapeHtml(gap.title) + '</p>' +
+            '<p class="reason">' + escapeHtml(gap.rationale || '未给出理由') + '</p>' +
+            '<ul class="evidence-list">' + (gapEvidenceHtml(gap.evidence) || '<li class="empty">无证据</li>') + '</ul>' +
+            '</article>';
+        }).join('') || '<p class="empty">没有通过证据规则的正式缺口。</p>';
+        gapsSection.hidden = false;
+      }
+
+      function renderE3(e3Gaps) {
+        e3Element.innerHTML = e3Gaps.map(function (gap) {
+          return '<article class="gap-card e3-card">' +
+            '<div class="card-title">' +
+            '<span class="badge e3">E3 · 待核实</span>' +
+            '<span class="badge type">' + escapeHtml(gap.type) + '</span>' +
+            '<span class="badge type">' + escapeHtml(gap.id) + '</span>' +
+            '</div>' +
+            '<p class="gap-title">' + escapeHtml(gap.title) + '</p>' +
+            '<p class="reason">' + escapeHtml(gap.rationale || '未给出理由') + '</p>' +
+            (gap.downgradeReason ? '<p class="reason">降级原因：' + escapeHtml(gap.downgradeReason) + '</p>' : '') +
+            (gap.evidence && gap.evidence.length
+              ? '<ul class="evidence-list">' + gapEvidenceHtml(gap.evidence) + '</ul>'
+              : '<p class="empty">无原文证据；只作为待核实线索。</p>') +
+            '</article>';
+        }).join('') || '<p class="empty">没有 E3 待核实线索。</p>';
+        e3Section.hidden = false;
+      }
+
+      function scopeBadgeClass(scope) {
+        if (scope === '偏大') return 'warn';
+        if (scope === '偏小') return 'bad';
+        return 'ok';
+      }
+
+      function renderTopics(topics) {
+        topicsElement.innerHTML = topics.map(function (topic) {
+          return '<article class="topic-card">' +
+            '<div class="card-title">' +
+            '<span class="badge type">' + escapeHtml(topic.id) + '</span>' +
+            '<span class="badge ' + scopeBadgeClass(topic.scope) + '">尺度：' + escapeHtml(topic.scope) + '</span>' +
+            '</div>' +
+            '<p class="topic-name">' + escapeHtml(topic.name) + '</p>' +
+            '<dl class="fields">' +
+            '<div><dt>研究问题</dt><dd>' + textOrDash(topic.question) + '</dd></div>' +
+            '<div><dt>方法路径</dt><dd>' + textOrDash(topic.methodPath) + '</dd></div>' +
+            '<div><dt>创新点</dt><dd>' + textOrDash(topic.innovation) + '</dd></div>' +
+            '<div><dt>对比文献</dt><dd>' + textOrDash(topic.comparisonDoc) + '</dd></div>' +
+            '<div><dt>尺度理由</dt><dd>' + textOrDash(topic.scopeReason) + '</dd></div>' +
+            '<div><dt>工作量</dt><dd>' + textOrDash(topic.workload) + '</dd></div>' +
+            '<div><dt>关联缺口</dt><dd>' + (topic.gapIds || []).map(function (id) {
+              return '<span class="chip">' + escapeHtml(id) + '</span>';
+            }).join(' ') + '</dd></div>' +
+            '</dl>' +
+            '<div class="subsection"><h4>关联证据</h4>' +
+            (topic.evidence && topic.evidence.length
+              ? '<ul class="evidence-list">' + gapEvidenceHtml(topic.evidence) + '</ul>'
+              : '<p class="empty">没有可展示的证据。</p>') +
+            '</div>' +
+            '</article>';
+        }).join('') || '<p class="empty">没有生成候选选题。</p>';
+        topicsSection.hidden = false;
+      }
+
+      updateStartButton();
+    })();
+  </script>
+</body>
+</html>

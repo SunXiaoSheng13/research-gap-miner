@@ -1,0 +1,2097 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选题工作台 · M3 六步工作台</title>
+  <style>
+    :root {
+      --navy: #1f3a5f; --navy-2: #2c4d78; --teal: #2a7f7f; --teal-soft: #e3f0ef;
+      --amber: #c98a2e; --amber-soft: #fbf0dc; --paper: #f7f4ed; --card: #fffdf8;
+      --ink: #1e2a36; --muted: #6b7785; --line: #ddd6c8; --line-2: #ece6da;
+      --red: #b84a4a; --red-soft: #fbeaea; --green: #3d7a57; --green-soft: #e6f1ea;
+      --shadow: 0 10px 30px rgba(31, 58, 95, .08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      color: var(--ink); background: var(--paper); font-size: 14px; line-height: 1.6;
+      overflow: hidden;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .mono { font-family: Consolas, "SFMono-Regular", monospace; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .topbar {
+      height: 58px; background: var(--card); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 14px; padding: 0 20px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--navy);
+      color: #fff; display: grid; place-items: center; font-weight: 800; flex: none;
+    }
+    .brand-copy { min-width: 0; }
+    .brand-name { color: var(--navy); font-weight: 800; letter-spacing: .04em; line-height: 1.25; }
+    .brand-sub { color: var(--muted); font-size: 11px; line-height: 1.3; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      background: var(--teal-soft); color: var(--teal); font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .spacer { flex: 1; }
+    .top-job {
+      max-width: 310px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--muted); font-size: 12px;
+    }
+    .app-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: calc(100vh - 58px); }
+    .stepper { background: #f2eee5; border-right: 1px solid var(--line); padding: 18px 12px; overflow: auto; }
+    .step-label { font-size: 11px; letter-spacing: 2px; color: var(--muted); margin: 0 8px 10px; font-weight: 800; }
+    .step-btn {
+      width: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: left;
+      border: 1px solid transparent; background: transparent; border-radius: 10px;
+      padding: 10px 10px; margin: 4px 0; color: var(--muted); font-weight: 700;
+    }
+    .step-btn:hover { background: rgba(255, 253, 248, .65); }
+    .step-btn .n {
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      background: #e6e1d6; color: var(--muted); font-size: 12px; flex: none; margin-top: 1px;
+    }
+    .step-btn .step-text { display: grid; min-width: 0; }
+    .step-btn .step-sub { font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 1px; }
+    .step-btn.active { background: var(--card); border-color: var(--line); color: var(--navy); box-shadow: 0 2px 8px rgba(31, 58, 95, .05); }
+    .step-btn.active .n { background: var(--navy); color: #fff; }
+    .step-btn.done .n { background: var(--green); color: #fff; }
+    .step-btn.future { color: #6f6555; }
+    .step-tag {
+      margin-left: auto; border-radius: 999px; background: var(--amber-soft); color: #805413;
+      font-size: 10px; font-weight: 800; padding: 1px 6px; white-space: nowrap;
+    }
+    .side-note {
+      margin: 18px 8px 0; padding-top: 14px; border-top: 1px dashed var(--line);
+      color: var(--muted); font-size: 11px; line-height: 1.6;
+    }
+    .workspace { overflow: auto; padding: 22px 26px 48px; min-width: 0; }
+    .workspace-inner { max-width: 1080px; margin: 0 auto; }
+    .workspace-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .eyebrow { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; margin-bottom: 4px; }
+    .workspace-head h1 { margin: 0; color: var(--navy); font-size: 25px; line-height: 1.25; }
+    .workspace-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .header-pill {
+      border: 1px solid var(--line); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 800; white-space: nowrap; margin-top: 4px;
+    }
+    .step-panel { animation: fade-in .16s ease-out; }
+    @keyframes fade-in { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px; box-shadow: 0 2px 10px rgba(31, 58, 95, .03); margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 6px; color: var(--navy); font-size: 18px; }
+    .card h3 { margin: 0 0 8px; color: var(--navy); font-size: 15px; }
+    .btn {
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      padding: 8px 14px; border-radius: 9px; transition: .15s; font-weight: 700;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--navy); transform: translateY(-1px); }
+    .btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-2); }
+    .btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn-teal:hover:not(:disabled) { background: #236d6d; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--navy); }
+    .btn-ghost:hover:not(:disabled) { background: rgba(31, 58, 95, .06); }
+    .btn-small { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .dropzone {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      border: 2px dashed #cfc6b5; border-radius: 14px; background: #fbf8f1; padding: 20px 22px;
+      cursor: pointer; transition: .15s; margin-bottom: 12px;
+    }
+    .dropzone:hover { border-color: var(--teal); background: #f3f8f6; }
+    .dropzone-title { color: var(--navy); font-size: 16px; font-weight: 800; margin-bottom: 3px; }
+    .dropzone-sub { color: var(--muted); font-size: 12px; }
+    .dropzone-action {
+      background: var(--navy); color: #fff; border-radius: 8px; padding: 8px 15px;
+      font-weight: 800; white-space: nowrap; flex: none;
+    }
+    .file-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 230px; overflow: auto; }
+    .file-row {
+      display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-2);
+      border-radius: 8px; padding: 6px 9px; background: #fff; font-size: 13px;
+    }
+    .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .remove-btn { border: 0; background: var(--red-soft); color: var(--red); border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+    .remove-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .error-line { color: var(--red); font-size: 12px; min-height: 18px; margin: 6px 0 0; }
+    .status-card { margin-top: 14px; }
+    .status-title { color: var(--navy); font-weight: 800; }
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
+    .stage-pill {
+      border: 1px solid var(--line); background: #fbf8f1; color: var(--muted);
+      border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700;
+    }
+    .stage-pill.done { border-color: #b7d8c3; background: var(--green-soft); color: var(--green); }
+    .stage-pill.fail { border-color: #e7c9c9; background: var(--red-soft); color: var(--red); }
+    .stage-pill.running { border-color: #c8e0de; background: var(--teal-soft); color: var(--teal); }
+    .status-detail { margin: 0; color: var(--muted); font-size: 12px; }
+    .job-meta { color: var(--muted); overflow-wrap: anywhere; margin: 4px 0 5px; }
+    .progress-wrap { display: flex; align-items: center; gap: 10px; margin: 8px 0 3px; }
+    .progress-track { flex: 1; height: 9px; border-radius: 999px; background: #e9e3d7; overflow: hidden; }
+    .progress-fill { width: 0; height: 100%; border-radius: 999px; background: var(--teal); transition: width .3s ease; }
+    .progress-text { color: var(--navy); min-width: 42px; text-align: right; font-weight: 700; }
+    .error-box {
+      margin-top: 14px; background: var(--red-soft); border: 1px solid #eccccc;
+      color: #7f3030; border-radius: 10px; padding: 12px 14px; white-space: pre-wrap;
+    }
+    .banner {
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px;
+      background: var(--amber-soft); border: 1px solid #ead8b4; color: #7a5115;
+    }
+    .banner.teal { background: var(--teal-soft); border-color: #c8e0de; color: #1f5f5f; }
+    .banner.red { background: var(--red-soft); border-color: #eccccc; color: #8a3333; }
+    .banner ul { margin: 5px 0 0; padding-left: 18px; }
+    .empty-state {
+      background: var(--card); border: 1px dashed var(--line); border-radius: 14px;
+      padding: 54px 30px; text-align: center; color: var(--muted);
+    }
+    .empty-state b { display: block; color: var(--navy); font-size: 17px; margin-bottom: 5px; }
+    .empty-state p { margin: 0 0 14px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 9px; margin-bottom: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 10px 13px; }
+    .stat .k { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .stat .v { color: var(--navy); font-size: 21px; font-weight: 800; line-height: 1.25; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+      padding: 11px 0 13px; border-bottom: 1px solid var(--line-2); margin-bottom: 12px;
+    }
+    .toolbar label { display: grid; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .toolbar select {
+      border: 1px solid var(--line); border-radius: 7px; background: #fff;
+      padding: 5px 8px; font-size: 12px; color: var(--ink); min-width: 108px;
+    }
+    .toolbar .toolbar-spacer { flex: 1; }
+    .toolbar .count-line { color: var(--muted); font-size: 12px; align-self: center; }
+    .doc-list, .gap-list { display: grid; gap: 11px; }
+    .doc-card, .gap-card, .topic-card {
+      background: #fff; border: 1px solid var(--line-2); border-radius: 11px; padding: 15px 16px;
+    }
+    .doc-head, .gap-head, .topic-head {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 9px; margin-bottom: 8px;
+    }
+    .doc-title, .gap-title, .topic-title { margin: 0; color: var(--navy); font-size: 15px; font-weight: 800; word-break: break-word; }
+    .doc-meta, .gap-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .badges, .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      background: #eef1f4; color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge.e1 { background: var(--green-soft); color: var(--green); }
+    .badge.e2 { background: #e8eef7; color: var(--navy-2); }
+    .badge.e3 { background: var(--amber-soft); color: #805413; }
+    .badge.ok { background: var(--teal-soft); color: var(--teal); }
+    .badge.warn { background: var(--amber-soft); color: #805413; }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .badge.gray { background: #eeeae1; color: var(--muted); }
+    .chip {
+      display: inline-block; border-radius: 999px; padding: 1px 7px;
+      background: #f0ede6; color: #5e574b; font-size: 11px;
+    }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 18px; margin: 7px 0 0; }
+    .field-grid > div { min-width: 0; }
+    .field-grid dt { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .field-grid dd { margin: 0 0 3px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .keywords { margin-top: 8px; }
+    .evidence-section { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line-2); }
+    .evidence-label { color: var(--navy); font-size: 12px; font-weight: 800; margin-bottom: 5px; }
+    .evidence-links { display: flex; flex-wrap: wrap; gap: 5px; }
+    .evidence-link {
+      border: 1px solid #bed7d4; background: var(--teal-soft); color: #1f5f5f;
+      border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 700; text-align: left;
+    }
+    .evidence-link:hover { border-color: var(--teal); }
+    .evidence-link.unverified { border-color: #e7c9c9; background: var(--red-soft); color: var(--red); }
+    .evidence-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fbf8f1; border-left: 3px solid #cbbfa9; border-radius: 0 7px 7px 0;
+      padding: 7px 9px; margin: 5px 0; font-size: 12px;
+    }
+    .evidence-row .meta { min-width: 0; overflow-wrap: anywhere; color: #5c6670; }
+    .evidence-row .btn { flex: none; }
+    .rationale { margin: 7px 0 0; color: #46515c; font-size: 12px; white-space: pre-wrap; }
+    .warn-text { color: #8a5a13; font-size: 12px; margin: 5px 0 0; }
+    .gap-card.e3-card { background: #fffaf0; border-color: #e5c98d; }
+    .topic-card { background: #fff; }
+    .topic-name { margin: 2px 0 7px; color: var(--navy); font-size: 17px; font-weight: 800; }
+    .topic-fields { margin-top: 8px; }
+    .tabs { display: flex; gap: 7px; border-bottom: 1px solid var(--line-2); margin-bottom: 12px; }
+    .tab {
+      border: 1px solid transparent; border-bottom: 0; background: transparent;
+      border-radius: 8px 8px 0 0; padding: 7px 12px; color: var(--muted); font-weight: 800; font-size: 13px;
+    }
+    .tab.active { background: var(--card); border-color: var(--line); color: var(--navy); margin-bottom: -1px; }
+    .tab .tab-count { font-size: 11px; color: var(--muted); margin-left: 3px; }
+    .list-empty { padding: 22px 10px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 9px; }
+    .pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .pager-info { color: var(--muted); font-size: 12px; margin-right: 4px; }
+    .placeholder-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 26px 28px; box-shadow: var(--shadow);
+    }
+    .placeholder-card h2 { margin: 8px 0 7px; color: var(--navy); font-size: 24px; }
+    .placeholder-card p { margin: 0 0 12px; color: #55616c; }
+    .planned-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
+    .planned { border: 1px dashed var(--line); border-radius: 9px; padding: 10px; background: #fbf8f1; }
+    .planned b { display: block; color: var(--navy); font-size: 13px; margin-bottom: 3px; }
+    .planned span { color: var(--muted); font-size: 11px; }
+    .placeholder-list { margin: 10px 0; padding-left: 19px; color: #55616c; font-size: 13px; }
+    .placeholder-list li { margin: 3px 0; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(23, 35, 49, .38);
+    }
+    .drawer {
+      position: fixed; top: 0; right: 0; z-index: 60; width: 430px; max-width: 92vw; height: 100vh;
+      background: var(--card); border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(20, 36, 53, .18);
+      display: flex; flex-direction: column;
+    }
+    .drawer-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 18px 20px 14px; border-bottom: 1px solid var(--line);
+    }
+    .drawer-title { color: var(--navy); font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .drawer-body { padding: 18px 20px 28px; overflow: auto; }
+    .drawer-meta { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 8px; margin: 10px 0 14px; font-size: 12px; }
+    .drawer-meta dt { color: var(--muted); }
+    .drawer-meta dd { margin: 0; overflow-wrap: anywhere; }
+    .drawer-quote {
+      margin: 0; border-left: 3px solid var(--teal); background: #f7faf8;
+      border-radius: 0 8px 8px 0; padding: 11px 13px; white-space: pre-wrap;
+      overflow-wrap: anywhere; color: #34414d; font-size: 13px;
+    }
+    .drawer-note { margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .footer-note { margin: 22px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+    @media (max-width: 1100px) {
+      .app-body { grid-template-columns: 188px minmax(0, 1fr); }
+      .workspace { padding: 20px 18px 40px; }
+      .planned-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      body { overflow: auto; }
+      .topbar { position: static; }
+      .app-body { display: block; height: auto; }
+      .stepper { display: flex; overflow-x: auto; gap: 6px; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .step-label, .side-note { display: none; }
+      .step-btn { min-width: 150px; margin: 0; }
+      .workspace { overflow: visible; padding: 16px; }
+      .workspace-head { display: block; }
+      .header-pill { display: inline-block; margin-top: 8px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .planned-grid { grid-template-columns: 1fr; }
+      .top-job { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">选</div>
+      <div class="brand-copy">
+        <div class="brand-name">选题工作台</div>
+        <div class="brand-sub">M3 · 六步工作台</div>
+      </div>
+    </div>
+    <span class="pill">M3 1–60 篇异步 · 结果持久化</span>
+    <div class="spacer"></div>
+    <div id="top-job" class="top-job">尚未分析</div>
+  </header>
+
+  <div class="app-body">
+    <aside class="stepper" aria-label="六步工作台导航">
+      <div class="step-label">工作流</div>
+      <button class="step-btn" type="button" data-step="1">
+        <span class="n">1</span><span class="step-text"><span>上传解析</span><span class="step-sub">1–60 篇 PDF</span></span>
+      </button>
+      <button class="step-btn" type="button" data-step="2">
+        <span class="n">2</span><span class="step-text"><span>文献库</span><span class="step-sub">文献卡与证据</span></span>
+      </button>
+      <button class="step-btn" type="button" data-step="3">
+        <span class="n">3</span><span class="step-text"><span>缺口看板</span><span class="step-sub">E1/E2 · E3 待核实</span></span>
+      </button>
+      <button class="step-btn" type="button" data-step="4">
+        <span class="n">4</span><span class="step-text"><span>选题工作区</span><span class="step-sub">带证据候选</span></span>
+      </button>
+      <button class="step-btn future" type="button" data-step="5">
+        <span class="n">5</span><span class="step-text"><span>可行性</span><span class="step-sub">M4 未接入</span></span><span class="step-tag">M4</span>
+      </button>
+      <button class="step-btn future" type="button" data-step="6">
+        <span class="n">6</span><span class="step-text"><span>导出报告</span><span class="step-sub">M4 未接入</span></span><span class="step-tag">M4</span>
+      </button>
+      <div class="side-note">
+        M3 范围：1–60 篇、异步任务、结果持久化。<br>
+        不含导出、激活码或历史项目列表。
+      </div>
+    </aside>
+
+    <main id="workspace" class="workspace">
+      <div class="workspace-inner">
+        <div class="workspace-head">
+          <div>
+            <div id="header-eyebrow" class="eyebrow">STEP 1 / 6</div>
+            <h1 id="step-title">上传解析</h1>
+            <p id="step-subtitle">选择 1–60 篇 PDF，创建真实 M3 异步任务；刷新后可按任务 ID 恢复。</p>
+          </div>
+          <span id="header-pill" class="header-pill">等待上传分析</span>
+        </div>
+
+        <section id="step-panel-1" class="step-panel">
+          <div class="card">
+            <h2>上传文献</h2>
+            <p class="muted small">数据来源为 <span class="mono">POST /api/m3/analyze</span>（202 + jobId）与 <span class="mono">GET /api/m3/jobs/:id</span>；未完成分析前不展示样例数据。</p>
+            <label class="dropzone" for="file-input">
+              <span>
+                <span class="dropzone-title">选择 PDF 文献</span>
+                <span class="dropzone-sub">1–60 篇 · 单文件 ≤50 MB · 总计 ≤500 MB · 总页数 ≤500（服务端解析后校验）</span>
+              </span>
+              <span class="dropzone-action">选择 PDF</span>
+            </label>
+            <input id="file-input" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
+            <p id="file-error" class="error-line"></p>
+            <ul id="file-list" class="file-list"></ul>
+            <div class="actions">
+              <button id="start-btn" class="btn btn-teal" type="button" disabled>开始分析</button>
+              <button id="clear-btn" class="btn" type="button">清空</button>
+            </div>
+            <p class="small muted" style="margin:10px 0 0;">异步接口：提交后立即返回任务 ID，后台按 页级解析 → 文献卡抽取 → 缺口校验 → 选题生成 执行；本页轮询进度，完成后进入第 2 步。刷新后会自动读取本页保存的任务 ID。</p>
+          </div>
+
+          <div id="analysis-status" class="card status-card" hidden>
+            <div id="status-title" class="status-title">正在分析</div>
+            <div id="job-meta" class="job-meta mono"></div>
+            <div class="progress-wrap">
+              <div id="job-progress-track" class="progress-track" role="progressbar" aria-label="任务进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="job-progress" class="progress-fill"></div>
+              </div>
+              <span id="job-progress-text" class="progress-text mono">0%</span>
+            </div>
+            <div id="stage-pills" class="stage-pills">
+              <span class="stage-pill" data-stage-pill="queued">排队等待</span>
+              <span class="stage-pill" data-stage-pill="parse">PDF 解析</span>
+              <span class="stage-pill" data-stage-pill="extract">文献卡抽取</span>
+              <span class="stage-pill" data-stage-pill="gaps">缺口校验</span>
+              <span class="stage-pill" data-stage-pill="topics">选题生成</span>
+            </div>
+            <p id="status-detail" class="status-detail" aria-live="polite"></p>
+            <div id="job-warnings" class="banner" hidden></div>
+            <div id="job-failed" class="banner red" hidden></div>
+            <div id="retry-row" class="actions" hidden>
+              <button id="retry-btn" class="btn btn-primary" type="button">重试失败文件</button>
+              <span class="small muted">将创建新任务并接管本页；原任务保留在服务端。</span>
+            </div>
+          </div>
+
+          <div id="analysis-error" class="error-box" role="alert" hidden></div>
+        </section>
+
+        <section id="step-panel-2" class="step-panel" hidden>
+          <div id="docs-empty" class="empty-state" hidden>
+            <b>尚无可查看的文献</b>
+            <p>文献库只读取真实 M3 任务结果，不展示样例数据。请先完成一次上传分析，或等待刷新恢复任务。</p>
+            <button class="btn btn-primary" type="button" data-go="1">去上传解析</button>
+          </div>
+          <div id="docs-content" hidden>
+            <div id="docs-summary" class="summary-grid"></div>
+            <div id="analysis-banner" class="banner teal" hidden></div>
+            <div id="docs-issues" class="banner red" hidden></div>
+            <div id="m1-warnings" class="banner" hidden></div>
+            <div class="card">
+              <div class="toolbar">
+                <label>语言（字符估算）
+                  <select id="docs-language">
+                    <option value="all">全部语言</option>
+                    <option value="zh">中文</option>
+                    <option value="en">英文</option>
+                    <option value="mixed">中英混合</option>
+                    <option value="unknown">未知</option>
+                  </select>
+                </label>
+                <label>解析状态
+                  <select id="docs-status">
+                    <option value="all">全部状态</option>
+                    <option value="parsed">已解析</option>
+                    <option value="parse_failed">解析失败</option>
+                    <option value="excluded">已排除</option>
+                    <option value="extraction_failed">抽取失败</option>
+                  </select>
+                </label>
+                <label>每页
+                  <select id="docs-page-size">
+                    <option value="5">5 篇</option>
+                    <option value="10">10 篇</option>
+                  </select>
+                </label>
+                <div class="toolbar-spacer"></div>
+                <span id="docs-count" class="count-line"></span>
+              </div>
+              <div id="docs-list" class="doc-list"></div>
+              <div class="pager">
+                <span id="docs-page-info" class="pager-info"></span>
+                <button id="docs-prev" class="btn btn-small" type="button">上一页</button>
+                <button id="docs-next" class="btn btn-small" type="button">下一页</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="step-panel-3" class="step-panel" hidden>
+          <div id="gaps-empty" class="empty-state" hidden>
+            <b>尚无可查看的缺口</b>
+            <p>缺口看板只读取真实 M3 任务的 E1/E2 与 E3 结果，不展示样例缺口。</p>
+            <button class="btn btn-primary" type="button" data-go="1">去上传解析</button>
+          </div>
+          <div id="gaps-content" hidden>
+            <div class="card">
+              <div class="tabs">
+                <button id="gap-tab-formal" class="tab active" type="button">正式缺口 <span id="formal-count" class="tab-count">0</span></button>
+                <button id="gap-tab-e3" class="tab" type="button">E3 待核实 <span id="e3-count" class="tab-count">0</span></button>
+              </div>
+
+              <div id="formal-panel">
+                <div class="toolbar">
+                  <label>证据等级
+                    <select id="gap-level">
+                      <option value="all">全部 E1/E2</option>
+                      <option value="E1">E1</option>
+                      <option value="E2">E2</option>
+                    </select>
+                  </label>
+                  <label>缺口类型
+                    <select id="gap-type">
+                      <option value="all">全部类型</option>
+                      <option value="方法">方法</option>
+                      <option value="数据">数据</option>
+                      <option value="场景">场景</option>
+                      <option value="验证">验证</option>
+                      <option value="应用">应用</option>
+                    </select>
+                  </label>
+                  <label>每页
+                    <select id="gap-page-size">
+                      <option value="5">5 条</option>
+                      <option value="10">10 条</option>
+                    </select>
+                  </label>
+                  <div class="toolbar-spacer"></div>
+                  <span id="gaps-count" class="count-line"></span>
+                </div>
+                <div id="gaps-list" class="gap-list"></div>
+                <div class="pager">
+                  <span id="gaps-page-info" class="pager-info"></span>
+                  <button id="gaps-prev" class="btn btn-small" type="button">上一页</button>
+                  <button id="gaps-next" class="btn btn-small" type="button">下一页</button>
+                </div>
+              </div>
+
+              <div id="e3-panel" hidden>
+                <div class="banner">
+                  E3 是模型推断，不参与正式缺口计数，不作为选题依据。请单独核查，不要混入 E1/E2。
+                </div>
+                <div class="toolbar">
+                  <label>缺口类型
+                    <select id="e3-type">
+                      <option value="all">全部类型</option>
+                      <option value="方法">方法</option>
+                      <option value="数据">数据</option>
+                      <option value="场景">场景</option>
+                      <option value="验证">验证</option>
+                      <option value="应用">应用</option>
+                    </select>
+                  </label>
+                  <label>每页
+                    <select id="e3-page-size">
+                      <option value="5">5 条</option>
+                      <option value="10">10 条</option>
+                    </select>
+                  </label>
+                  <div class="toolbar-spacer"></div>
+                  <span id="e3-count-line" class="count-line"></span>
+                </div>
+                <div id="e3-list" class="gap-list"></div>
+                <div class="pager">
+                  <span id="e3-page-info" class="pager-info"></span>
+                  <button id="e3-prev" class="btn btn-small" type="button">上一页</button>
+                  <button id="e3-next" class="btn btn-small" type="button">下一页</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="step-panel-4" class="step-panel" hidden>
+          <div id="topics-empty" class="empty-state" hidden>
+            <b>尚无可查看的选题</b>
+            <p>选题工作区只展示真实 M3 任务生成的候选，不提供样例或前端伪造。</p>
+            <button class="btn btn-primary" type="button" data-go="1">去上传解析</button>
+          </div>
+          <div id="topics-content" hidden>
+            <div class="banner teal">
+              M3 只重新组织真实分析结果：不提供勾选、编辑或前端生成选题。每个选题均关联正式缺口与已核验证据。
+            </div>
+            <div class="card">
+              <div class="toolbar">
+                <label>尺度
+                  <select id="topic-scope">
+                    <option value="all">全部尺度</option>
+                    <option value="偏大">偏大</option>
+                    <option value="适中">适中</option>
+                    <option value="偏小">偏小</option>
+                  </select>
+                </label>
+                <label>每页
+                  <select id="topic-page-size">
+                    <option value="3">3 个</option>
+                    <option value="5">5 个</option>
+                  </select>
+                </label>
+                <div class="toolbar-spacer"></div>
+                <span id="topics-count" class="count-line"></span>
+              </div>
+              <div id="topics-list" class="doc-list"></div>
+              <div class="pager">
+                <span id="topics-page-info" class="pager-info"></span>
+                <button id="topics-prev" class="btn btn-small" type="button">上一页</button>
+                <button id="topics-next" class="btn btn-small" type="button">下一页</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="step-panel-5" class="step-panel" hidden>
+          <div class="placeholder-card">
+            <span class="badge warn">M4 未接入</span>
+            <h2>可行性评估</h2>
+            <p>M3 不提供四维评分、方向匹配度或可行性结论，也不显示任何假分数。M4 接入后再展示真实评估。</p>
+            <div class="planned-grid">
+              <div class="planned"><b>数据可得性</b><span>M4 接入</span></div>
+              <div class="planned"><b>算力</b><span>M4 接入</span></div>
+              <div class="planned"><b>周期</b><span>M4 接入</span></div>
+              <div class="planned"><b>风险</b><span>M4 接入</span></div>
+            </div>
+            <p id="feasibility-counts" class="small muted"></p>
+            <div class="actions">
+              <button class="btn btn-primary" type="button" data-go="4">返回选题工作区</button>
+              <button class="btn" type="button" data-go="3">查看正式缺口</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="step-panel-6" class="step-panel" hidden>
+          <div class="placeholder-card">
+            <span class="badge warn">M4 未接入</span>
+            <h2>导出报告</h2>
+            <p>M3 不生成 Word/PDF 报告，不提供可点击的假导出。M4 接入后会按项目字段组装《缺口研究报告》。</p>
+            <ul class="placeholder-list">
+              <li>正式缺口 E1/E2 与已核验原文、文件、物理页码</li>
+              <li>选题卡、关联缺口、尺度与创新点</li>
+              <li>可行性评估与待核实项（M4 接入）</li>
+            </ul>
+            <p id="report-counts" class="small muted"></p>
+            <div class="actions">
+              <button class="btn btn-primary" type="button" data-go="3">查看缺口看板</button>
+              <button class="btn" type="button" data-go="4">查看选题工作区</button>
+            </div>
+          </div>
+        </section>
+
+        <p class="footer-note">M3 · 数据来自真实 /api/m3/analyze 异步任务；结果持久化，刷新后按本页保存的 jobId 恢复。不含导出、激活码、历史项目列表、可行性评分。</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="evidence-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" hidden>
+    <div class="drawer-head">
+      <div>
+        <div class="small muted">证据原文</div>
+        <div id="drawer-title" class="drawer-title">证据</div>
+      </div>
+      <button id="drawer-close" class="btn btn-small" type="button">关闭</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MAX_FILES = 60;
+      var MAX_FILE_SIZE = 50 * 1024 * 1024;
+      var MAX_TOTAL_SIZE = 500 * 1024 * 1024;
+      var POLL_INTERVAL_MS = 1500;
+      var POLL_RETRY_MS = 5000;
+      var JOB_STORAGE_KEY = 'm3.currentJobId';
+      var STAGE_LABELS = {
+        queued: '排队等待',
+        parse: 'PDF 解析',
+        extract: '文献卡抽取',
+        gaps: '缺口校验',
+        topics: '选题生成'
+      };
+      var STAGE_ORDER = ['queued', 'parse', 'extract', 'gaps', 'topics'];
+      var ACTIVE_STATUSES = { queued: true, running: true };
+      var STATUS_LABELS = {
+        queued: '排队中（queued）',
+        running: '运行中（running）',
+        succeeded: '已完成（succeeded）',
+        failed: '失败（failed）',
+        interrupted: '已中断（interrupted）',
+        paused: '已暂停（paused）',
+        canceled: '已取消（canceled）'
+      };
+      var STEP_META = {
+        1: { title: '上传解析', subtitle: '选择 1–60 篇 PDF，创建真实 M3 异步任务；刷新后可按任务 ID 恢复。', eyebrow: 'STEP 1 / 6' },
+        2: { title: '文献库', subtitle: '文献、文献卡与原文证据；支持语言/状态筛选和分页。', eyebrow: 'STEP 2 / 6' },
+        3: { title: '缺口看板', subtitle: '正式缺口 E1/E2 与 E3 待核实分区展示。', eyebrow: 'STEP 3 / 6' },
+        4: { title: '选题工作区', subtitle: '真实分析生成的候选选题与关联证据；M3 不提供编辑或选择。', eyebrow: 'STEP 4 / 6' },
+        5: { title: '可行性', subtitle: 'M4 才接入可行性评估；当前不评分。', eyebrow: 'STEP 5 / 6' },
+        6: { title: '导出报告', subtitle: 'M4 才接入 Word/PDF 导出；当前不生成文件。', eyebrow: 'STEP 6 / 6' }
+      };
+      var state = {
+        step: 1,
+        files: [],
+        uploading: false,
+        jobActive: false,
+        polling: false,
+        retrying: false,
+        pollTimer: null,
+        elapsedTimer: null,
+        job: null,
+        data: null,
+        jobId: null,
+        projectId: null,
+        docs: { lang: 'all', status: 'all', pageSize: 5, page: 1 },
+        gaps: {
+          tab: 'formal', level: 'all', type: 'all', pageSize: 5, page: 1,
+          e3Type: 'all', e3PageSize: 5, e3Page: 1
+        },
+        topics: { scope: 'all', pageSize: 3, page: 1 }
+      };
+      var evidenceStore = Object.create(null);
+      var evidenceSeq = 0;
+
+      function byId(id) { return document.getElementById(id); }
+      function escapeHtml(value) {
+        return String(value === undefined || value === null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+      function listOf(value) { return Array.isArray(value) ? value : []; }
+      function documentList() { return state.data ? listOf(state.data.documents) : []; }
+      function cardList() { return state.data ? listOf(state.data.cards) : []; }
+      function formalGapList() { return state.data ? listOf(state.data.gaps) : []; }
+      function e3GapList() { return state.data ? listOf(state.data.e3) : []; }
+      function topicList() { return state.data ? listOf(state.data.topics) : []; }
+      function statsOf() { return state.data && state.data.stats ? state.data.stats : {}; }
+      function valueOr(value, fallback) { return value === undefined || value === null ? fallback : value; }
+      function isBusy() { return state.uploading || state.jobActive; }
+      function statusLabel(status) { return STATUS_LABELS[status] || status || '未知状态'; }
+      function parseTime(value) {
+        var time = Date.parse(value || '');
+        return Number.isFinite(time) ? time : 0;
+      }
+      function formatDuration(ms) {
+        var seconds = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+        if (seconds < 60) return seconds + ' 秒';
+        return Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒';
+      }
+      function jobElapsedMs(job) {
+        if (!job) return 0;
+        var start = parseTime(job.startedAt) || parseTime(job.createdAt);
+        if (!start) return 0;
+        var terminal = !ACTIVE_STATUSES[job.status];
+        var end = terminal && parseTime(job.finishedAt) ? parseTime(job.finishedAt) : Date.now();
+        return Math.max(0, end - start);
+      }
+      function progressPercent(job) {
+        var value = Number(job && job.progress);
+        if (!Number.isFinite(value)) return 0;
+        return Math.max(0, Math.min(100, Math.round(value * 100)));
+      }
+      function readStoredJobId() {
+        try { return window.localStorage.getItem(JOB_STORAGE_KEY) || null; } catch (_) { return null; }
+      }
+      function persistJobId(id) {
+        try {
+          if (id) window.localStorage.setItem(JOB_STORAGE_KEY, id);
+          else window.localStorage.removeItem(JOB_STORAGE_KEY);
+        } catch (_) {
+          // localStorage 不可用时只保留内存状态。
+        }
+      }
+      function formatBytes(bytes) {
+        var value = Number(bytes) || 0;
+        if (value >= 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
+        if (value >= 1024) return (value / 1024).toFixed(1) + ' KB';
+        return value + ' B';
+      }
+      function formatMs(ms) {
+        var value = Number(ms) || 0;
+        return value < 1000 ? value + ' ms' : (value / 1000).toFixed(1) + ' 秒';
+      }
+      function stageLabel(stage) {
+        var map = { queued: '排队等待', upload: '上传校验', parse: 'PDF 解析', extract: '文献卡抽取', gaps: '缺口校验', topics: '选题生成', done: '完成', jobs: '任务记录', pipeline: '流水线' };
+        return map[stage] || stage || '未知阶段';
+      }
+      function languageOf(doc) {
+        var zh = Number(doc.chineseChars) || 0;
+        var en = Number(doc.latinChars) || 0;
+        if (!zh && !en) return 'unknown';
+        if (zh >= en * 2) return 'zh';
+        if (en >= zh * 2) return 'en';
+        return 'mixed';
+      }
+      function languageLabel(doc) {
+        return { zh: '中文', en: '英文', mixed: '中英混合', unknown: '未知' }[languageOf(doc)];
+      }
+      function statusOf(doc) {
+        if (doc.parseError) return 'parse_failed';
+        if (doc.excludedReason) return 'excluded';
+        if (doc.extractionError) return 'extraction_failed';
+        return 'parsed';
+      }
+      function statusMeta(doc) {
+        var map = {
+          parsed: { label: '已解析', cls: 'ok' },
+          parse_failed: { label: '解析失败', cls: 'red' },
+          excluded: { label: '已排除', cls: 'warn' },
+          extraction_failed: { label: '抽取失败', cls: 'red' }
+        };
+        return map[statusOf(doc)] || { label: '未知', cls: 'gray' };
+      }
+      function cardFor(doc) {
+        var cards = cardList();
+        var byIdMatch = cards.find(function (card) { return card.documentId && doc.id && String(card.documentId) === String(doc.id); });
+        if (byIdMatch) return byIdMatch;
+        return cards.find(function (card) { return String(card.documentName || '') === String(doc.name || ''); }) || null;
+      }
+      function fieldItem(label, value) {
+        var display = value === undefined || value === null ? '' : String(value).trim();
+        return '<div><dt>' + escapeHtml(label) + '</dt><dd>' + (display ? escapeHtml(display) : '<span class="muted">—</span>') + '</dd></div>';
+      }
+      function registerEvidence(evidence, meta) {
+        var id = 'ev-' + (++evidenceSeq);
+        evidenceStore[id] = Object.assign({}, evidence || {}, meta || {});
+        return id;
+      }
+      function evidenceButton(evidence, label, meta) {
+        if (!evidence) return '';
+        var id = registerEvidence(evidence, meta);
+        var cls = evidence.verified === true ? 'evidence-link' : 'evidence-link unverified';
+        return '<button type="button" class="' + cls + '" data-evidence-id="' + id + '">' + escapeHtml(label) + '</button>';
+      }
+      function cardEvidenceLinks(items, doc, kind) {
+        var list = listOf(items);
+        if (!list.length) return '<span class="small muted">无</span>';
+        return '<div class="evidence-links">' + list.map(function (item) {
+          var page = item.page || '—';
+          return evidenceButton({
+            documentName: doc.name,
+            page: item.page,
+            requestedPage: item.requestedPage,
+            quote: item.quote,
+            verified: item.verified === true,
+            matchType: item.matchType,
+            reason: item.reason
+          }, kind + ' · 第 ' + page + ' 页', { source: '文献卡 · ' + kind });
+        }).join('') + '</div>';
+      }
+      function gapEvidenceRows(items, source, level) {
+        var list = listOf(items);
+        if (!list.length) return '<p class="small muted">无证据。</p>';
+        return list.map(function (item) {
+          var page = item.page || '—';
+          var button = evidenceButton(item, '查看原文', { source: source, level: level || '' });
+          return '<div class="evidence-row"><div class="meta">' + escapeHtml(item.documentName || '未知文件') +
+            ' · 第 ' + escapeHtml(page) + ' 页</div>' + button + '</div>';
+        }).join('');
+      }
+      function openDrawer(evidenceId) {
+        var ev = evidenceStore[evidenceId];
+        if (!ev) return;
+        var verified = ev.verified === true;
+        var titlePage = ev.page ? ('第 ' + ev.page + ' 页') : '页码未定位';
+        els.drawerTitle.textContent = '证据原文 · ' + titlePage;
+        var levelClass = ev.level === 'E1' ? 'e1' : (ev.level === 'E2' ? 'e2' : (ev.level === 'E3' ? 'e3' : 'gray'));
+        var levelBadge = ev.level ? '<span class="badge ' + levelClass + '">' + escapeHtml(ev.level) + '</span>' : '';
+        var verifiedBadge = verified
+          ? '<span class="badge ok">原文已核验</span>'
+          : '<span class="badge red">未核实</span>';
+        var matchLabel = ev.matchType === 'relocated' ? '页码重定位后匹配' : (ev.matchType === 'page' ? '同页匹配' : '未匹配');
+        var requested = ev.requestedPage && ev.requestedPage !== ev.page
+          ? '<dt>模型请求</dt><dd>第 ' + escapeHtml(ev.requestedPage) + ' 页</dd>' : '';
+        var re = ev.reason ? '<div class="banner red">未核实原因：' + escapeHtml(ev.reason) + '。该证据不进入正式缺口或选题。</div>' : '';
+        els.drawerBody.innerHTML =
+          '<div class="chips">' + verifiedBadge + levelBadge + '</div>' +
+          re +
+          '<blockquote class="drawer-quote">“' + escapeHtml(ev.quote || '') + '”</blockquote>' +
+          '<dl class="drawer-meta">' +
+          '<dt>文件</dt><dd>' + escapeHtml(ev.documentName || '未知文件') + '</dd>' +
+          '<dt>页码</dt><dd>' + (ev.page ? '物理页 ' + escapeHtml(ev.page) : '未定位') + '</dd>' +
+          requested +
+          '<dt>匹配</dt><dd>' + escapeHtml(matchLabel) + '</dd>' +
+          '<dt>来源</dt><dd>' + escapeHtml(ev.source || 'M3 分析结果') + '</dd>' +
+          '</dl>' +
+          '<p class="drawer-note">M3 只展示证据，不提供原 PDF 跳页；页码为 PDF 物理页。</p>';
+        els.evidenceDrawer.hidden = false;
+        els.drawerBackdrop.hidden = false;
+        els.evidenceDrawer.setAttribute('aria-hidden', 'false');
+        els.drawerClose.focus();
+      }
+      function closeDrawer() {
+        els.evidenceDrawer.hidden = true;
+        els.drawerBackdrop.hidden = true;
+        els.evidenceDrawer.setAttribute('aria-hidden', 'true');
+      }
+
+      var els = {
+        workspace: byId('workspace'),
+        headerEyebrow: byId('header-eyebrow'),
+        stepTitle: byId('step-title'),
+        stepSubtitle: byId('step-subtitle'),
+        headerPill: byId('header-pill'),
+        topJob: byId('top-job'),
+        fileInput: byId('file-input'),
+        fileError: byId('file-error'),
+        fileList: byId('file-list'),
+        startBtn: byId('start-btn'),
+        clearBtn: byId('clear-btn'),
+        analysisStatus: byId('analysis-status'),
+        statusTitle: byId('status-title'),
+        statusDetail: byId('status-detail'),
+        jobMeta: byId('job-meta'),
+        jobProgressTrack: byId('job-progress-track'),
+        jobProgress: byId('job-progress'),
+        jobProgressText: byId('job-progress-text'),
+        stagePills: byId('stage-pills'),
+        jobWarnings: byId('job-warnings'),
+        jobFailed: byId('job-failed'),
+        retryRow: byId('retry-row'),
+        retryBtn: byId('retry-btn'),
+        analysisError: byId('analysis-error'),
+        docsEmpty: byId('docs-empty'),
+        docsContent: byId('docs-content'),
+        docsSummary: byId('docs-summary'),
+        analysisBanner: byId('analysis-banner'),
+        docsIssues: byId('docs-issues'),
+        m1Warnings: byId('m1-warnings'),
+        docsLanguage: byId('docs-language'),
+        docsStatus: byId('docs-status'),
+        docsPageSize: byId('docs-page-size'),
+        docsCount: byId('docs-count'),
+        docsList: byId('docs-list'),
+        docsPrev: byId('docs-prev'),
+        docsNext: byId('docs-next'),
+        docsPageInfo: byId('docs-page-info'),
+        gapsEmpty: byId('gaps-empty'),
+        gapsContent: byId('gaps-content'),
+        formalCount: byId('formal-count'),
+        e3Count: byId('e3-count'),
+        gapTabFormal: byId('gap-tab-formal'),
+        gapTabE3: byId('gap-tab-e3'),
+        formalPanel: byId('formal-panel'),
+        e3Panel: byId('e3-panel'),
+        gapLevel: byId('gap-level'),
+        gapType: byId('gap-type'),
+        gapPageSize: byId('gap-page-size'),
+        gapsCount: byId('gaps-count'),
+        gapsList: byId('gaps-list'),
+        gapsPrev: byId('gaps-prev'),
+        gapsNext: byId('gaps-next'),
+        gapsPageInfo: byId('gaps-page-info'),
+        e3Type: byId('e3-type'),
+        e3PageSize: byId('e3-page-size'),
+        e3CountLine: byId('e3-count-line'),
+        e3List: byId('e3-list'),
+        e3Prev: byId('e3-prev'),
+        e3Next: byId('e3-next'),
+        e3PageInfo: byId('e3-page-info'),
+        topicsEmpty: byId('topics-empty'),
+        topicsContent: byId('topics-content'),
+        topicScope: byId('topic-scope'),
+        topicPageSize: byId('topic-page-size'),
+        topicsCount: byId('topics-count'),
+        topicsList: byId('topics-list'),
+        topicsPrev: byId('topics-prev'),
+        topicsNext: byId('topics-next'),
+        topicsPageInfo: byId('topics-page-info'),
+        feasibilityCounts: byId('feasibility-counts'),
+        reportCounts: byId('report-counts'),
+        drawerBackdrop: byId('drawer-backdrop'),
+        evidenceDrawer: byId('evidence-drawer'),
+        drawerClose: byId('drawer-close'),
+        drawerTitle: byId('drawer-title'),
+        drawerBody: byId('drawer-body')
+      };
+      var stepButtons = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+      var stepPanels = Array.prototype.slice.call(document.querySelectorAll('.step-panel'));
+
+      function resetStagePills() {
+        STAGE_ORDER.forEach(function (key) {
+          var node = els.stagePills.querySelector('[data-stage-pill="' + key + '"]');
+          if (!node) return;
+          node.textContent = STAGE_LABELS[key];
+          node.classList.remove('done', 'fail', 'running');
+        });
+      }
+      function setStagePill(key, mode, text) {
+        var node = els.stagePills.querySelector('[data-stage-pill="' + key + '"]');
+        if (!node) return;
+        node.textContent = text || STAGE_LABELS[key];
+        node.classList.remove('done', 'fail', 'running');
+        if (mode) node.classList.add(mode);
+      }
+      function renderStageTimes(timings) {
+        var map = timings || {};
+        ['parse', 'extract', 'gaps', 'topics'].forEach(function (key) {
+          var value = map[key];
+          setStagePill(key, 'done', STAGE_LABELS[key] + (value === undefined ? '' : ' · ' + formatMs(value)));
+        });
+      }
+      function renderJobStagePills(job, stats) {
+        resetStagePills();
+        if (!job) return;
+        if (job.status === 'succeeded') {
+          setStagePill('queued', 'done');
+          if (stats && stats.stageMs) {
+            renderStageTimes(stats.stageMs);
+          } else {
+            ['parse', 'extract', 'gaps', 'topics'].forEach(function (key) { setStagePill(key, 'done'); });
+          }
+          return;
+        }
+        var index = STAGE_ORDER.indexOf(job.stage);
+        if (job.status === 'failed' || job.status === 'interrupted' || job.status === 'canceled') {
+          if (index < 0) return;
+          STAGE_ORDER.forEach(function (key, position) {
+            if (position < index) setStagePill(key, 'done');
+            else if (position === index) {
+              setStagePill(key, 'fail', STAGE_LABELS[key] + (job.status === 'interrupted' ? ' · 中断' : ' · 失败'));
+            }
+          });
+          return;
+        }
+        if (index < 0) index = 0;
+        STAGE_ORDER.forEach(function (key, position) {
+          if (position < index) setStagePill(key, 'done');
+          else if (position === index) setStagePill(key, 'running');
+        });
+      }
+      function stopElapsedTimer() {
+        if (state.elapsedTimer) {
+          window.clearInterval(state.elapsedTimer);
+          state.elapsedTimer = null;
+        }
+      }
+      function stopPollTimer() {
+        if (state.pollTimer) {
+          window.clearTimeout(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+      function updateJobProgress(job) {
+        var percent = progressPercent(job);
+        if (els.jobProgress) els.jobProgress.style.width = percent + '%';
+        if (els.jobProgressText) els.jobProgressText.textContent = percent + '%';
+        if (els.jobProgressTrack) els.jobProgressTrack.setAttribute('aria-valuenow', String(percent));
+      }
+      function buildStatusDetail(job, stats) {
+        if (!job) return '正在读取任务状态…';
+        var percent = progressPercent(job);
+        var elapsed = stats && Number(stats.durationMs) ? stats.durationMs : jobElapsedMs(job);
+        var base = '进度 ' + percent + '% · 已用时 ' + formatDuration(elapsed);
+        if (job.status === 'queued') {
+          return '状态：' + statusLabel(job.status) + ' · ' + base + ' · 等待后台开始解析。';
+        }
+        if (job.status === 'running') {
+          return '阶段：' + stageLabel(job.stage) + ' · ' + base + ' · 后台任务运行中，刷新页面会自动恢复。';
+        }
+        if (job.status === 'succeeded') {
+          var failed = listOf(job.failedDocuments);
+          var tail = failed.length ? ' · 有 ' + failed.length + ' 篇未完成，可重试失败文件' : '';
+          return '状态：' + statusLabel(job.status) + ' · 总耗时 ' + formatDuration(elapsed) + ' · 结果已载入第 2 步' + tail + '。';
+        }
+        if (job.status === 'interrupted') {
+          return '状态：' + statusLabel(job.status) + ' · ' + base + ' · 服务重启导致中断，可重试失败文件。';
+        }
+        if (job.status === 'failed') {
+          return '状态：' + statusLabel(job.status) + ' · 阶段：' + stageLabel(job.stage) + ' · ' + base + ' · 错误与失败篇目见下方。';
+        }
+        return '状态：' + statusLabel(job.status) + ' · ' + base + '。';
+      }
+      function startElapsedTimer() {
+        stopElapsedTimer();
+        if (!state.jobActive) return;
+        state.elapsedTimer = window.setInterval(function () {
+          if (!state.jobActive || !state.job) return;
+          els.statusDetail.textContent = buildStatusDetail(state.job, null);
+        }, 1000);
+      }
+      function renderJobIssues(job, payload) {
+        var warnings = listOf(payload && payload.warnings !== undefined ? payload.warnings : (job && job.warnings));
+        var failed = listOf(payload && payload.failedDocuments !== undefined ? payload.failedDocuments : (job && job.failedDocuments));
+        if (warnings.length) {
+          els.jobWarnings.innerHTML = '<strong>任务警告</strong><ul>' + warnings.map(function (warning) {
+            return '<li>' + escapeHtml(warning) + '</li>';
+          }).join('') + '</ul>';
+          els.jobWarnings.hidden = false;
+        } else {
+          els.jobWarnings.hidden = true;
+          els.jobWarnings.innerHTML = '';
+        }
+        if (failed.length) {
+          els.jobFailed.innerHTML = '<strong>失败篇目 ' + failed.length + ' 篇</strong><ul>' + failed.map(function (item) {
+            var name = item.documentName || '未知文件';
+            var stage = item.stage ? '（' + stageLabel(item.stage) + '）' : '';
+            var code = item.code ? '[' + item.code + '] ' : '';
+            return '<li>' + escapeHtml(name) + escapeHtml(stage) + '：' + escapeHtml(code + (item.message || '未完成')) + '</li>';
+          }).join('') + '</ul>';
+          els.jobFailed.hidden = false;
+        } else {
+          els.jobFailed.hidden = true;
+          els.jobFailed.innerHTML = '';
+        }
+        var canRetry = Boolean(job && job.retryable);
+        els.retryRow.hidden = !canRetry;
+        els.retryBtn.disabled = state.retrying;
+        els.retryBtn.textContent = state.retrying ? '正在创建重试任务…' : '重试失败文件';
+      }
+      function renderJobStatus(job, payload) {
+        if (!job) return;
+        state.job = job;
+        els.analysisStatus.hidden = false;
+        var title = '任务状态';
+        if (job.status === 'queued') title = '任务排队中';
+        else if (job.status === 'running') title = '分析进行中';
+        else if (job.status === 'succeeded') title = listOf(job.failedDocuments).length ? '分析完成（部分篇目失败）' : '分析完成';
+        else if (job.status === 'failed') title = '分析失败';
+        else if (job.status === 'interrupted') title = '任务已中断';
+        else if (job.status === 'canceled') title = '任务已取消';
+        else if (job.status === 'paused') title = '任务已暂停';
+        els.statusTitle.textContent = title;
+        els.jobMeta.textContent = '任务 ' + job.id +
+          (job.projectId ? ' · 项目 ' + job.projectId : '') +
+          ' · 状态 ' + statusLabel(job.status) + ' · 阶段 ' + stageLabel(job.stage);
+        updateJobProgress(job);
+        renderJobStagePills(job, payload && payload.result ? payload.result.stats : null);
+        els.statusDetail.textContent = buildStatusDetail(job, payload && payload.result ? payload.result.stats : null);
+        renderJobIssues(job, payload);
+      }
+      function updateControls() {
+        var busy = isBusy();
+        els.startBtn.disabled = busy || state.files.length === 0;
+        els.startBtn.textContent = state.uploading ? '正在创建任务…' : (state.jobActive ? '任务进行中…' : '开始分析');
+        els.clearBtn.disabled = state.uploading;
+        els.clearBtn.title = state.jobActive ? '清空本页任务与结果；不会取消服务端任务' : '';
+        els.fileInput.disabled = busy;
+        els.retryBtn.disabled = state.retrying;
+        Array.prototype.forEach.call(els.fileList.querySelectorAll('.remove-btn'), function (button) {
+          button.disabled = busy;
+        });
+      }
+      function renderFileList() {
+        if (!state.files.length) {
+          els.fileList.innerHTML = '<li class="small muted" style="padding:4px 2px;">尚未选择文件。</li>';
+          return;
+        }
+        els.fileList.innerHTML = state.files.map(function (file, index) {
+          return '<li class="file-row">' +
+            '<span class="file-name">' + escapeHtml(file.name) + '</span>' +
+            '<span class="file-meta">' + formatBytes(file.size) + '</span>' +
+            '<button type="button" class="remove-btn" data-remove-index="' + index + '"' + (isBusy() ? ' disabled' : '') + '>移除</button>' +
+            '</li>';
+        }).join('');
+      }
+      function validateFiles(files) {
+        var selected = Array.prototype.slice.call(files || []);
+        if (selected.length === 0) return { error: '请选择 1–60 篇 PDF。' };
+        if (selected.length > MAX_FILES) return { error: '一次最多上传 60 个 PDF，当前选择了 ' + selected.length + ' 个。' };
+        var total = 0;
+        var seen = Object.create(null);
+        for (var i = 0; i < selected.length; i += 1) {
+          var file = selected[i];
+          var name = String(file.name || '');
+          if (!/\.pdf$/i.test(name) || !name) return { error: '不是 PDF 文件：' + name };
+          if (!file.size) return { error: '文件为空：' + name };
+          if (file.size > MAX_FILE_SIZE) return { error: '单个文件不能超过 50 MB：' + name };
+          var key = name.normalize('NFKC').trim().toLowerCase();
+          if (seen[key]) return { error: '文件名重复：' + name + '。请重命名后重试。' };
+          seen[key] = true;
+          total += file.size;
+        }
+        if (total > MAX_TOTAL_SIZE) return { error: '文件总大小不能超过 500 MB。' };
+        return { files: selected, total: total };
+      }
+      function resetAnalysisStatus() {
+        stopElapsedTimer();
+        stopPollTimer();
+        els.analysisStatus.hidden = true;
+        els.analysisError.hidden = true;
+        els.analysisError.textContent = '';
+        els.statusTitle.textContent = '正在分析';
+        els.jobMeta.textContent = '';
+        updateJobProgress({ progress: 0 });
+        els.statusDetail.textContent = '';
+        els.jobWarnings.hidden = true;
+        els.jobWarnings.innerHTML = '';
+        els.jobFailed.hidden = true;
+        els.jobFailed.innerHTML = '';
+        els.retryRow.hidden = true;
+        resetStagePills();
+      }
+      function resetFilters() {
+        state.docs = { lang: 'all', status: 'all', pageSize: 5, page: 1 };
+        state.gaps = {
+          tab: 'formal', level: 'all', type: 'all', pageSize: 5, page: 1,
+          e3Type: 'all', e3PageSize: 5, e3Page: 1
+        };
+        state.topics = { scope: 'all', pageSize: 3, page: 1 };
+        els.docsLanguage.value = 'all';
+        els.docsStatus.value = 'all';
+        els.docsPageSize.value = '5';
+        els.gapLevel.value = 'all';
+        els.gapType.value = 'all';
+        els.gapPageSize.value = '5';
+        els.e3Type.value = 'all';
+        els.e3PageSize.value = '5';
+        els.topicScope.value = 'all';
+        els.topicPageSize.value = '3';
+        setGapTab('formal');
+      }
+      function invalidateResults() {
+        state.data = null;
+        state.jobId = null;
+        state.projectId = null;
+        state.job = null;
+        state.jobActive = false;
+        stopPollTimer();
+        stopElapsedTimer();
+        evidenceStore = Object.create(null);
+        evidenceSeq = 0;
+        resetFilters();
+        renderAll();
+        updateControls();
+        updateTopJob();
+        updateHeaderPill();
+      }
+      function setGapTab(tab) {
+        var active = tab === 'e3' ? 'e3' : 'formal';
+        state.gaps.tab = active;
+        els.gapTabFormal.classList.toggle('active', active === 'formal');
+        els.gapTabE3.classList.toggle('active', active === 'e3');
+        els.formalPanel.hidden = active !== 'formal';
+        els.e3Panel.hidden = active !== 'e3';
+      }
+      function updateStepButtons() {
+        var hasData = Boolean(state.data);
+        stepButtons.forEach(function (button) {
+          var step = Number(button.getAttribute('data-step'));
+          button.classList.toggle('active', step === state.step);
+          button.classList.toggle('done', hasData && step <= 4);
+          if (step === state.step) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        });
+      }
+      function updateTopJob() {
+        if (state.jobId) {
+          els.topJob.textContent = '任务 ' + state.jobId + (state.job ? ' · ' + statusLabel(state.job.status) : '');
+        } else {
+          els.topJob.textContent = '尚未分析';
+        }
+      }
+      function updateHeaderPill() {
+        if (state.step >= 5) {
+          els.headerPill.textContent = 'M4 未接入';
+          return;
+        }
+        if (state.uploading) {
+          els.headerPill.textContent = '正在创建任务';
+          return;
+        }
+        if (state.jobActive) {
+          els.headerPill.textContent = 'M3 任务进行中';
+          return;
+        }
+        if (state.data) {
+          els.headerPill.textContent = 'M3 结果已载入';
+          return;
+        }
+        if (state.job && (state.job.status === 'failed' || state.job.status === 'interrupted')) {
+          els.headerPill.textContent = 'M3 任务失败';
+          return;
+        }
+        els.headerPill.textContent = '等待上传分析';
+      }
+      function goStep(step) {
+        var n = Number(step);
+        if (!Number.isInteger(n) || n < 1 || n > 6) return;
+        state.step = n;
+        stepPanels.forEach(function (panel) {
+          panel.hidden = panel.id !== ('step-panel-' + n);
+        });
+        var meta = STEP_META[n];
+        els.headerEyebrow.textContent = meta.eyebrow;
+        els.stepTitle.textContent = meta.title;
+        els.stepSubtitle.textContent = meta.subtitle;
+        updateHeaderPill();
+        updateStepButtons();
+        closeDrawer();
+        els.workspace.scrollTop = 0;
+      }
+      function showRequestError(payload, httpStatus) {
+        state.uploading = false;
+        state.jobActive = false;
+        stopElapsedTimer();
+        stopPollTimer();
+        var stage = payload && payload.stage ? payload.stage : 'upload';
+        var code = payload && payload.code ? payload.code : ('HTTP_' + httpStatus);
+        var message = payload && payload.error ? payload.error : '请求失败';
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '任务创建失败';
+        els.jobMeta.textContent = '任务未创建';
+        updateJobProgress({ progress: 0 });
+        resetStagePills();
+        els.statusDetail.textContent = '阶段：' + stageLabel(stage) + ' · 错误码：' + code + '；修正文件或配置后可再次点击开始分析。';
+        els.jobWarnings.hidden = true;
+        els.jobFailed.hidden = true;
+        els.retryRow.hidden = true;
+        els.analysisError.textContent = ['阶段：' + stageLabel(stage), '错误码：' + code, message].join('\n');
+        els.analysisError.hidden = false;
+        updateControls();
+        updateTopJob();
+        goStep(1);
+        els.headerPill.textContent = '任务创建失败';
+        els.analysisError.scrollIntoView({ block: 'center' });
+      }
+      function showStaleJob(jobId) {
+        state.jobActive = false;
+        state.polling = false;
+        stopPollTimer();
+        stopElapsedTimer();
+        state.job = null;
+        state.jobId = null;
+        state.projectId = null;
+        persistJobId(null);
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '任务不存在';
+        els.jobMeta.textContent = '任务 ' + jobId;
+        updateJobProgress({ progress: 0 });
+        resetStagePills();
+        els.statusDetail.textContent = '服务端未找到该任务（JOB_NOT_FOUND），可能已被清理。';
+        els.jobWarnings.hidden = true;
+        els.jobFailed.hidden = true;
+        els.retryRow.hidden = true;
+        els.analysisError.textContent = '任务 ' + jobId + ' 不存在或已被清理（JOB_NOT_FOUND）。请重新上传 PDF 创建新任务。';
+        els.analysisError.hidden = false;
+        updateControls();
+        updateTopJob();
+        goStep(1);
+        els.headerPill.textContent = '任务不存在';
+      }
+      function showPollTransientError(message) {
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '任务状态读取失败，正在重试';
+        els.analysisError.textContent = '无法读取任务状态：' + message + '\n将自动重试；如持续失败请刷新页面或检查本地服务。';
+        els.analysisError.hidden = false;
+      }
+      function showJobFailure(job, payload, extraMessage) {
+        state.jobActive = false;
+        stopElapsedTimer();
+        stopPollTimer();
+        renderJobStatus(job, payload);
+        var title = job.status === 'interrupted' ? '任务已中断' : (job.status === 'succeeded' ? '任务结果不可用' : '分析失败');
+        els.statusTitle.textContent = title;
+        var lines = ['状态：' + statusLabel(job.status) + ' · 阶段：' + stageLabel(job.stage)];
+        if (job.error) lines.push('错误：' + job.error);
+        else if (extraMessage) lines.push(extraMessage);
+        var failed = listOf(payload && payload.failedDocuments !== undefined ? payload.failedDocuments : job.failedDocuments);
+        if (failed.length) lines.push('失败篇目：' + failed.length + ' 篇（明细见上方）');
+        var warnings = listOf(payload && payload.warnings !== undefined ? payload.warnings : job.warnings);
+        if (warnings.length) lines.push('警告：' + warnings.length + ' 条（明细见上方）');
+        lines.push('任务 ID：' + job.id);
+        if (job.retryable) {
+          lines.push('可点击「重试失败文件」创建新任务并接管本页；原始 PDF 未持久化，解析失败且无页面的文件需重新上传。');
+        }
+        els.analysisError.textContent = lines.join('\n');
+        els.analysisError.hidden = false;
+        updateControls();
+        updateTopJob();
+        goStep(1);
+        updateHeaderPill();
+        if (job.status === 'succeeded') els.headerPill.textContent = '任务结果不可用';
+        els.analysisError.scrollIntoView({ block: 'center' });
+      }
+      function handleJobPayload(payload) {
+        var job = payload && payload.job;
+        if (!job) return false;
+        state.job = job;
+        state.jobId = job.id;
+        state.projectId = job.projectId || state.projectId;
+        persistJobId(job.id);
+        els.analysisError.hidden = true;
+        els.analysisError.textContent = '';
+        if (ACTIVE_STATUSES[job.status]) {
+          state.jobActive = true;
+          renderJobStatus(job, payload);
+          startElapsedTimer();
+          updateControls();
+          updateTopJob();
+          updateHeaderPill();
+          return true;
+        }
+        state.jobActive = false;
+        stopElapsedTimer();
+        if (job.status === 'succeeded' && payload.result) {
+          state.data = payload.result;
+          if (!Array.isArray(state.data.warnings)) state.data.warnings = listOf(payload.warnings);
+          renderJobStatus(job, payload);
+          renderAll();
+          updateControls();
+          goStep(2);
+          return false;
+        }
+        renderAll();
+        showJobFailure(job, payload, job.status === 'succeeded' ? '任务已完成，但服务端未返回结果（result=null）。' : null);
+        return false;
+      }
+      function schedulePoll(delay) {
+        stopPollTimer();
+        if (!state.jobActive || !state.jobId) return;
+        state.pollTimer = window.setTimeout(function () { pollJob(); }, delay);
+      }
+      async function pollJob() {
+        state.pollTimer = null;
+        var jobId = state.jobId;
+        if (!jobId || state.polling) return;
+        state.polling = true;
+        var delay = POLL_INTERVAL_MS;
+        try {
+          var response = await fetch('/api/m3/jobs/' + encodeURIComponent(jobId), {
+            headers: { Accept: 'application/json' }
+          });
+          var raw = await response.text();
+          var payload = null;
+          try {
+            payload = raw ? JSON.parse(raw) : null;
+          } catch (_) {
+            throw new Error('服务端返回了非 JSON 响应（HTTP ' + response.status + '）。');
+          }
+          if (state.jobId !== jobId || !state.jobActive) return;
+          if (response.status === 404) {
+            showStaleJob(jobId);
+            return;
+          }
+          if (!response.ok || !payload || payload.ok !== true) {
+            var code = payload && payload.code ? payload.code : ('HTTP_' + response.status);
+            var message = payload && payload.error ? payload.error : '任务状态读取失败。';
+            throw new Error(code + '：' + message);
+          }
+          handleJobPayload(payload);
+        } catch (error) {
+          if (state.jobId !== jobId || !state.jobActive) return;
+          delay = POLL_RETRY_MS;
+          showPollTransientError((error && error.message) || '网络请求失败。');
+        } finally {
+          state.polling = false;
+          if (state.jobId === jobId && state.jobActive) schedulePoll(delay);
+        }
+      }
+      function adoptJob(jobId, projectId) {
+        stopPollTimer();
+        stopElapsedTimer();
+        state.jobId = jobId;
+        state.projectId = projectId || null;
+        state.job = null;
+        state.jobActive = true;
+        state.polling = false;
+        persistJobId(jobId);
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '任务已创建';
+        els.jobMeta.textContent = '任务 ' + jobId + (projectId ? ' · 项目 ' + projectId : '') + ' · 状态 排队中（queued）';
+        updateJobProgress({ progress: 0 });
+        resetStagePills();
+        setStagePill('queued', 'running');
+        els.statusDetail.textContent = '状态：排队中（queued） · 进度 0% · 正在读取任务状态…';
+        els.jobWarnings.hidden = true;
+        els.jobFailed.hidden = true;
+        els.retryRow.hidden = true;
+        els.analysisError.hidden = true;
+        els.analysisError.textContent = '';
+        updateControls();
+        updateTopJob();
+        updateHeaderPill();
+        goStep(1);
+        schedulePoll(0);
+      }
+      async function startAnalysis() {
+        if (state.uploading || state.jobActive) return;
+        var validation = validateFiles(state.files);
+        if (validation.error) {
+          els.fileError.textContent = validation.error;
+          return;
+        }
+        state.uploading = true;
+        invalidateResults();
+        resetAnalysisStatus();
+        els.fileError.textContent = '';
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '正在创建异步任务';
+        els.jobMeta.textContent = '任务未创建';
+        updateJobProgress({ progress: 0 });
+        resetStagePills();
+        setStagePill('queued', 'running');
+        els.statusDetail.textContent = '正在上传 ' + state.files.length + ' 篇 PDF（' + formatBytes(validation.total) + '）并创建 M3 任务…';
+        els.analysisError.hidden = true;
+        els.analysisError.textContent = '';
+        renderFileList();
+        updateControls();
+        updateHeaderPill();
+
+        var formData = new FormData();
+        state.files.forEach(function (file) { formData.append('files', file, file.name); });
+
+        try {
+          var response = await fetch('/api/m3/analyze', { method: 'POST', body: formData });
+          var raw = await response.text();
+          var payload = null;
+          try {
+            payload = raw ? JSON.parse(raw) : null;
+          } catch (_) {
+            throw new Error('服务端返回了非 JSON 响应（HTTP ' + response.status + '）。');
+          }
+          if (!response.ok || !payload || payload.ok !== true) {
+            showRequestError(payload && typeof payload === 'object' ? payload : {
+              stage: 'upload',
+              code: 'HTTP_' + response.status,
+              error: '服务端返回异常响应。'
+            }, response.status);
+            return;
+          }
+          if (!payload.jobId) {
+            showRequestError({ stage: 'upload', code: 'MISSING_JOB_ID', error: '服务端未返回 jobId。' }, response.status);
+            return;
+          }
+          state.uploading = false;
+          adoptJob(payload.jobId, payload.projectId);
+        } catch (error) {
+          showRequestError({
+            stage: 'upload',
+            code: 'NETWORK',
+            error: (error && error.message) || '网络请求失败，请确认本地服务运行在 3001 端口。'
+          }, 0);
+        } finally {
+          state.uploading = false;
+          updateControls();
+          renderFileList();
+        }
+      }
+      async function retryCurrentJob() {
+        if (!state.jobId || state.retrying || state.uploading) return;
+        var sourceId = state.jobId;
+        state.retrying = true;
+        els.retryBtn.disabled = true;
+        els.retryBtn.textContent = '正在创建重试任务…';
+        els.analysisError.hidden = true;
+        els.analysisError.textContent = '';
+        var failed = false;
+        try {
+          var response = await fetch('/api/m3/jobs/' + encodeURIComponent(sourceId) + '/retry', { method: 'POST' });
+          var raw = await response.text();
+          var payload = null;
+          try {
+            payload = raw ? JSON.parse(raw) : null;
+          } catch (_) {
+            throw new Error('服务端返回了非 JSON 响应（HTTP ' + response.status + '）。');
+          }
+          if (!response.ok || !payload || payload.ok !== true || !payload.jobId) {
+            var code = payload && payload.code ? payload.code : ('HTTP_' + response.status);
+            var message = payload && payload.error ? payload.error : '重试任务创建失败。';
+            throw new Error(code + '：' + message);
+          }
+          state.retrying = false;
+          invalidateResults();
+          adoptJob(payload.jobId, payload.projectId);
+        } catch (error) {
+          failed = true;
+          els.analysisError.textContent = '重试失败：' + ((error && error.message) || '网络请求失败。');
+          els.analysisError.hidden = false;
+          goStep(1);
+          els.analysisError.scrollIntoView({ block: 'center' });
+        } finally {
+          state.retrying = false;
+          updateControls();
+          if (failed && state.job) {
+            renderJobIssues(state.job, { warnings: state.job.warnings, failedDocuments: state.job.failedDocuments });
+          }
+        }
+      }
+      function restoreJobFromStorage() {
+        var stored = readStoredJobId();
+        if (!stored) return;
+        state.jobId = stored.trim();
+        if (!state.jobId) return;
+        state.job = null;
+        state.jobActive = true;
+        state.polling = false;
+        els.analysisStatus.hidden = false;
+        els.statusTitle.textContent = '正在恢复任务';
+        els.jobMeta.textContent = '任务 ' + state.jobId + ' · 正在读取状态';
+        updateJobProgress({ progress: 0 });
+        resetStagePills();
+        els.statusDetail.textContent = '检测到上次的任务 ID，正在读取服务端状态；运行中的任务会继续轮询。';
+        els.jobWarnings.hidden = true;
+        els.jobFailed.hidden = true;
+        els.retryRow.hidden = true;
+        els.analysisError.hidden = true;
+        updateControls();
+        updateTopJob();
+        updateHeaderPill();
+        goStep(1);
+        schedulePoll(0);
+      }
+
+      function renderAll() {
+        var hasData = Boolean(state.data);
+        els.docsEmpty.hidden = hasData;
+        els.docsContent.hidden = !hasData;
+        els.gapsEmpty.hidden = hasData;
+        els.gapsContent.hidden = !hasData;
+        els.topicsEmpty.hidden = hasData;
+        els.topicsContent.hidden = !hasData;
+        updateTopJob();
+        updateHeaderPill();
+
+        if (!hasData) {
+          els.docsSummary.innerHTML = '';
+          els.docsList.innerHTML = '';
+          els.gapsList.innerHTML = '';
+          els.e3List.innerHTML = '';
+          els.topicsList.innerHTML = '';
+          els.docsCount.textContent = '';
+          els.docsPageInfo.textContent = '';
+          els.gapsCount.textContent = '';
+          els.gapsPageInfo.textContent = '';
+          els.e3CountLine.textContent = '';
+          els.e3PageInfo.textContent = '';
+          els.topicsCount.textContent = '';
+          els.topicsPageInfo.textContent = '';
+          els.formalCount.textContent = '0';
+          els.e3Count.textContent = '0';
+          els.docsPrev.disabled = true;
+          els.docsNext.disabled = true;
+          els.gapsPrev.disabled = true;
+          els.gapsNext.disabled = true;
+          els.e3Prev.disabled = true;
+          els.e3Next.disabled = true;
+          els.topicsPrev.disabled = true;
+          els.topicsNext.disabled = true;
+          els.analysisBanner.hidden = true;
+          els.docsIssues.hidden = true;
+          els.docsIssues.innerHTML = '';
+          els.m1Warnings.hidden = true;
+        } else {
+          renderDocsSummary();
+          renderAnalysisBanner();
+          renderDocsIssues();
+          renderWarnings();
+          renderDocs();
+          renderGaps();
+          renderTopics();
+        }
+        renderPlaceholderCounts();
+        updateStepButtons();
+      }
+      function renderDocsIssues() {
+        var failed = state.job ? listOf(state.job.failedDocuments) : [];
+        if (!failed.length) {
+          els.docsIssues.hidden = true;
+          els.docsIssues.innerHTML = '';
+          return;
+        }
+        var retry = state.job && state.job.retryable
+          ? '<div class="actions" style="margin-top:8px;"><button type="button" class="btn btn-small btn-primary" data-retry-job="1">重试失败文件</button><span class="small">将创建新任务并接管本页。</span></div>'
+          : '';
+        els.docsIssues.innerHTML = '<strong>部分篇目未完成（' + failed.length + ' 篇）</strong><ul>' + failed.map(function (item) {
+          var name = item.documentName || '未知文件';
+          var stage = item.stage ? '（' + stageLabel(item.stage) + '）' : '';
+          return '<li>' + escapeHtml(name) + escapeHtml(stage) + '：' + escapeHtml(item.message || item.code || '未完成') + '</li>';
+        }).join('') + '</ul>' + retry;
+        els.docsIssues.hidden = false;
+      }
+
+      function renderDocsSummary() {
+        var stats = statsOf();
+        var items = [
+          ['文献（上传）', valueOr(stats.documentsUploaded, documentList().length)],
+          ['文献卡', valueOr(stats.cards, cardList().length)],
+          ['正式缺口', valueOr(stats.gaps, formalGapList().length)],
+          ['E3 待核实', valueOr(stats.e3, e3GapList().length)],
+          ['候选选题', valueOr(stats.topics, topicList().length)],
+          ['已核验证据', valueOr(stats.evidenceVerified, '—')]
+        ];
+        els.docsSummary.innerHTML = items.map(function (item) {
+          return '<div class="stat"><div class="k">' + escapeHtml(item[0]) + '</div><div class="v">' + escapeHtml(item[1]) + '</div></div>';
+        }).join('');
+      }
+
+      function renderAnalysisBanner() {
+        var stats = statsOf();
+        var timings = stats.stageMs || {};
+        var job = (state.job && state.job.id) || state.jobId || '未返回';
+        els.analysisBanner.innerHTML = '<strong>M3 任务完成</strong> · 任务 <span class="mono">' + escapeHtml(job) +
+          '</span><br><span class="small">解析 ' + formatMs(timings.parse) + ' · 抽取 ' + formatMs(timings.extract) +
+          ' · 缺口 ' + formatMs(timings.gaps) + ' · 选题 ' + formatMs(timings.topics) +
+          ' · 总耗时 ' + formatMs(stats.durationMs) + '；数据来自 /api/m3/jobs/:id，结果已持久化，刷新后自动恢复。</span>';
+        els.analysisBanner.hidden = false;
+      }
+
+      function renderWarnings() {
+        var warnings = listOf(state.data && state.data.warnings);
+        if (!warnings.length) {
+          els.m1Warnings.hidden = true;
+          els.m1Warnings.innerHTML = '';
+          return;
+        }
+        els.m1Warnings.innerHTML = '<strong>任务警告</strong><ul>' + warnings.map(function (warning) {
+          return '<li>' + escapeHtml(warning) + '</li>';
+        }).join('') + '</ul>';
+        els.m1Warnings.hidden = false;
+      }
+
+      function renderDocCard(doc, index) {
+        var card = cardFor(doc);
+        var status = statusMeta(doc);
+        var problems = '';
+        if (doc.parseError) {
+          problems += '<div class="banner red" style="margin:8px 0 6px;">解析失败：' + escapeHtml(doc.parseError) + '</div>';
+        }
+        if (doc.excludedReason) {
+          problems += '<div class="banner" style="margin:8px 0 6px;">已排除：' + escapeHtml(doc.excludedReason) + '</div>';
+        }
+        if (doc.extractionError) {
+          problems += '<div class="banner red" style="margin:8px 0 6px;">抽取失败：' + escapeHtml(doc.extractionError) + '</div>';
+        }
+        var body = '';
+        if (card) {
+          var keywords = listOf(card.keywords);
+          body = '<div class="field-grid">' +
+            fieldItem('研究问题', card.research_question) +
+            fieldItem('方法', card.method) +
+            fieldItem('数据', card.data) +
+            fieldItem('场景', card.scenario) +
+            fieldItem('结论', card.conclusion) +
+            '</div>' +
+            (keywords.length ? '<div class="keywords chips">' + keywords.map(function (keyword) {
+              return '<span class="chip">' + escapeHtml(keyword) + '</span>';
+            }).join('') + '</div>' : '') +
+            '<div class="evidence-section"><div class="evidence-label">局限原文</div>' + cardEvidenceLinks(card.limitations, doc, '局限') + '</div>' +
+            '<div class="evidence-section"><div class="evidence-label">Future work 原文</div>' + cardEvidenceLinks(card.future_work, doc, 'Future work') + '</div>';
+        } else {
+          body = '<p class="small muted" style="margin:8px 0 0;">未生成文献卡；不展示样例字段。</p>';
+        }
+        return '<article class="doc-card">' +
+          '<div class="doc-head"><div><h3 class="doc-title">' + escapeHtml(doc.name) + '</h3>' +
+          '<div class="doc-meta">第 ' + escapeHtml(index + 1) + ' 篇 · ' + valueOr(doc.pageCount, 0) + ' 页 · ' +
+          valueOr(doc.textLength, 0) + ' 字符 · 中文 ' + valueOr(doc.chineseChars, 0) + ' · 拉丁 ' + valueOr(doc.latinChars, 0) +
+          ' · ' + formatBytes(doc.size) + '</div></div>' +
+          '<div class="badges"><span class="badge gray">' + escapeHtml(languageLabel(doc)) + '</span>' +
+          '<span class="badge ' + status.cls + '">' + escapeHtml(status.label) + '</span></div></div>' +
+          problems + body + '</article>';
+      }
+
+      function renderDocs() {
+        if (!state.data) return;
+        var docs = documentList();
+        var filtered = docs.filter(function (doc) {
+          var langOk = state.docs.lang === 'all' || languageOf(doc) === state.docs.lang;
+          var statusOk = state.docs.status === 'all' || statusOf(doc) === state.docs.status;
+          return langOk && statusOk;
+        });
+        var size = state.docs.pageSize;
+        var total = filtered.length;
+        var totalPages = total ? Math.ceil(total / size) : 0;
+        if (state.docs.page < 1) state.docs.page = 1;
+        if (state.docs.page > totalPages && totalPages > 0) state.docs.page = totalPages;
+        if (!totalPages) state.docs.page = 1;
+        var start = (state.docs.page - 1) * size;
+        var visible = filtered.slice(start, start + size);
+        els.docsCount.textContent = '共 ' + total + ' 篇' + (total ? ' · 本页 ' + (start + 1) + '–' + (start + visible.length) : '');
+        els.docsPageInfo.textContent = total ? ('第 ' + state.docs.page + ' / ' + totalPages + ' 页') : '第 0 / 0 页';
+        els.docsPrev.disabled = state.docs.page <= 1 || total === 0;
+        els.docsNext.disabled = state.docs.page >= totalPages || total === 0;
+        els.docsList.innerHTML = visible.length
+          ? visible.map(function (doc, offset) { return renderDocCard(doc, start + offset); }).join('')
+          : '<div class="list-empty">没有符合筛选条件的文献。</div>';
+      }
+
+      function renderGapCard(gap) {
+        var levelClass = gap.level === 'E1' ? 'e1' : 'e2';
+        return '<article class="gap-card">' +
+          '<div class="gap-head"><div class="badges">' +
+          '<span class="badge ' + levelClass + '">' + escapeHtml(gap.level) + '</span>' +
+          '<span class="badge gray">' + escapeHtml(gap.type) + '</span>' +
+          '<span class="badge gray">' + escapeHtml(gap.id) + '</span>' +
+          '<span class="badge gray">' + valueOr(gap.docCount, 0) + ' 篇文献</span>' +
+          '</div></div>' +
+          '<h3 class="gap-title">' + escapeHtml(gap.title) + '</h3>' +
+          '<p class="rationale">' + escapeHtml(gap.rationale || '未给出理由。') + '</p>' +
+          '<div class="evidence-section"><div class="evidence-label">证据</div>' +
+          gapEvidenceRows(gap.evidence, '正式缺口 ' + gap.id, gap.level) + '</div>' +
+          '</article>';
+      }
+
+      function renderE3Card(gap) {
+        var original = gap.originalLevel ? '<span class="badge gray">原 ' + escapeHtml(gap.originalLevel) + '</span>' : '';
+        return '<article class="gap-card e3-card">' +
+          '<div class="gap-head"><div class="badges">' +
+          '<span class="badge e3">E3 · 待核实</span>' +
+          '<span class="badge gray">' + escapeHtml(gap.type) + '</span>' +
+          '<span class="badge gray">' + escapeHtml(gap.id) + '</span>' + original +
+          '</div></div>' +
+          '<h3 class="gap-title">' + escapeHtml(gap.title) + '</h3>' +
+          '<p class="rationale">' + escapeHtml(gap.rationale || '未给出理由。') + '</p>' +
+          (gap.downgradeReason ? '<p class="warn-text">降级原因：' + escapeHtml(gap.downgradeReason) + '</p>' : '') +
+          '<div class="evidence-section"><div class="evidence-label">线索证据</div>' +
+          gapEvidenceRows(gap.evidence, 'E3 线索 ' + gap.id, 'E3') + '</div>' +
+          '</article>';
+      }
+
+      function renderGaps() {
+        if (!state.data) return;
+        var formal = formalGapList();
+        var e3 = e3GapList();
+        els.formalCount.textContent = String(formal.length);
+        els.e3Count.textContent = String(e3.length);
+
+        var filteredFormal = formal.filter(function (gap) {
+          var levelOk = state.gaps.level === 'all' || gap.level === state.gaps.level;
+          var typeOk = state.gaps.type === 'all' || gap.type === state.gaps.type;
+          return levelOk && typeOk;
+        });
+        var size = state.gaps.pageSize;
+        var total = filteredFormal.length;
+        var totalPages = total ? Math.ceil(total / size) : 0;
+        if (state.gaps.page < 1) state.gaps.page = 1;
+        if (state.gaps.page > totalPages && totalPages > 0) state.gaps.page = totalPages;
+        if (!totalPages) state.gaps.page = 1;
+        var start = (state.gaps.page - 1) * size;
+        var visible = filteredFormal.slice(start, start + size);
+        els.gapsCount.textContent = '共 ' + total + ' 条' + (total ? ' · 本页 ' + (start + 1) + '–' + (start + visible.length) : '');
+        els.gapsPageInfo.textContent = total ? ('第 ' + state.gaps.page + ' / ' + totalPages + ' 页') : '第 0 / 0 页';
+        els.gapsPrev.disabled = state.gaps.page <= 1 || total === 0;
+        els.gapsNext.disabled = state.gaps.page >= totalPages || total === 0;
+        els.gapsList.innerHTML = visible.length
+          ? visible.map(renderGapCard).join('')
+          : '<div class="list-empty">没有符合筛选条件的正式缺口。</div>';
+
+        var filteredE3 = e3.filter(function (gap) {
+          return state.gaps.e3Type === 'all' || gap.type === state.gaps.e3Type;
+        });
+        var e3Size = state.gaps.e3PageSize;
+        var e3Total = filteredE3.length;
+        var e3Pages = e3Total ? Math.ceil(e3Total / e3Size) : 0;
+        if (state.gaps.e3Page < 1) state.gaps.e3Page = 1;
+        if (state.gaps.e3Page > e3Pages && e3Pages > 0) state.gaps.e3Page = e3Pages;
+        if (!e3Pages) state.gaps.e3Page = 1;
+        var e3Start = (state.gaps.e3Page - 1) * e3Size;
+        var e3Visible = filteredE3.slice(e3Start, e3Start + e3Size);
+        els.e3CountLine.textContent = '共 ' + e3Total + ' 条' + (e3Total ? ' · 本页 ' + (e3Start + 1) + '–' + (e3Start + e3Visible.length) : '');
+        els.e3PageInfo.textContent = e3Total ? ('第 ' + state.gaps.e3Page + ' / ' + e3Pages + ' 页') : '第 0 / 0 页';
+        els.e3Prev.disabled = state.gaps.e3Page <= 1 || e3Total === 0;
+        els.e3Next.disabled = state.gaps.e3Page >= e3Pages || e3Total === 0;
+        els.e3List.innerHTML = e3Visible.length
+          ? e3Visible.map(renderE3Card).join('')
+          : '<div class="list-empty">没有符合筛选条件的 E3 线索。</div>';
+      }
+
+      function renderTopicCard(topic) {
+        var scopeClass = topic.scope === '偏大' ? 'warn' : (topic.scope === '偏小' ? 'red' : 'ok');
+        var gapIds = listOf(topic.gapIds);
+        var evidence = listOf(topic.evidence);
+        var evidenceHtml = evidence.length ? gapEvidenceRows(evidence, '选题 ' + topic.id, '') : '<p class="small muted">无关联证据。</p>';
+        return '<article class="topic-card">' +
+          '<div class="topic-head"><div class="badges">' +
+          '<span class="badge gray">' + escapeHtml(topic.id) + '</span>' +
+          '<span class="badge ' + scopeClass + '">尺度：' + escapeHtml(topic.scope) + '</span>' +
+          '</div></div>' +
+          '<h3 class="topic-name">' + escapeHtml(topic.name) + '</h3>' +
+          '<div class="field-grid topic-fields">' +
+          fieldItem('研究问题', topic.question) +
+          fieldItem('方法路径', topic.methodPath) +
+          fieldItem('创新点', topic.innovation) +
+          fieldItem('对比文献', topic.comparisonDoc) +
+          fieldItem('尺度理由', topic.scopeReason) +
+          fieldItem('工作量', topic.workload) +
+          '</div>' +
+          '<div class="keywords chips">' + (gapIds.length ? gapIds.map(function (id) {
+            return '<span class="chip">' + escapeHtml(id) + '</span>';
+          }).join('') : '<span class="small muted">无关联缺口</span>') + '</div>' +
+          '<div class="evidence-section"><div class="evidence-label">关联证据</div>' + evidenceHtml + '</div>' +
+          '</article>';
+      }
+
+      function renderTopics() {
+        if (!state.data) return;
+        var topics = topicList();
+        var filtered = topics.filter(function (topic) {
+          return state.topics.scope === 'all' || topic.scope === state.topics.scope;
+        });
+        var size = state.topics.pageSize;
+        var total = filtered.length;
+        var totalPages = total ? Math.ceil(total / size) : 0;
+        if (state.topics.page < 1) state.topics.page = 1;
+        if (state.topics.page > totalPages && totalPages > 0) state.topics.page = totalPages;
+        if (!totalPages) state.topics.page = 1;
+        var start = (state.topics.page - 1) * size;
+        var visible = filtered.slice(start, start + size);
+        els.topicsCount.textContent = '共 ' + total + ' 个' + (total ? ' · 本页 ' + (start + 1) + '–' + (start + visible.length) : '');
+        els.topicsPageInfo.textContent = total ? ('第 ' + state.topics.page + ' / ' + totalPages + ' 页') : '第 0 / 0 页';
+        els.topicsPrev.disabled = state.topics.page <= 1 || total === 0;
+        els.topicsNext.disabled = state.topics.page >= totalPages || total === 0;
+        els.topicsList.innerHTML = visible.length
+          ? visible.map(renderTopicCard).join('')
+          : '<div class="list-empty">没有符合筛选条件的选题。</div>';
+      }
+
+      function renderPlaceholderCounts() {
+        var stats = statsOf();
+        var gaps = formalGapList().length;
+        var e3 = e3GapList().length;
+        var topics = topicList().length;
+        var evidence = valueOr(stats.evidenceVerified, 0);
+        if (state.data) {
+          els.feasibilityCounts.textContent = '当前可用输入：' + gaps + ' 条正式缺口、' + topics + ' 个候选选题；M3 不评分。';
+          els.reportCounts.textContent = '当前可纳入报告：' + gaps + ' 条正式缺口、' + e3 + ' 条 E3 待核实、' + topics + ' 个选题、' + evidence + ' 条已核验证据；M3 不生成文件。';
+        } else {
+          els.feasibilityCounts.textContent = '尚无分析结果；完成第 1 步后可查看可用输入数量。';
+          els.reportCounts.textContent = '尚无分析结果；完成第 1 步后才会产生报告数据。';
+        }
+      }
+
+      function applyFilesToState(selected) {
+        var validation = validateFiles(selected);
+        if (validation.error) {
+          state.files = [];
+          els.fileError.textContent = validation.error;
+          invalidateResults();
+          resetAnalysisStatus();
+          renderFileList();
+          updateControls();
+          return;
+        }
+        state.files = validation.files;
+        els.fileError.textContent = '';
+        invalidateResults();
+        resetAnalysisStatus();
+        renderFileList();
+        updateControls();
+      }
+
+      function removeFileAt(index) {
+        if (isBusy()) return;
+        if (!Number.isInteger(index) || index < 0 || index >= state.files.length) return;
+        state.files.splice(index, 1);
+        renderFileList();
+        invalidateResults();
+        resetAnalysisStatus();
+        updateControls();
+      }
+
+      function clearAll() {
+        if (state.uploading) return;
+        stopPollTimer();
+        stopElapsedTimer();
+        state.polling = false;
+        state.jobActive = false;
+        state.jobId = null;
+        state.projectId = null;
+        state.job = null;
+        state.data = null;
+        persistJobId(null);
+        state.files = [];
+        if (els.fileInput) els.fileInput.value = '';
+        els.fileError.textContent = '';
+        evidenceStore = Object.create(null);
+        evidenceSeq = 0;
+        resetFilters();
+        renderFileList();
+        resetAnalysisStatus();
+        renderAll();
+        updateControls();
+        updateTopJob();
+        updateHeaderPill();
+        goStep(1);
+      }
+
+      els.fileInput.addEventListener('change', function (event) {
+        if (isBusy()) return;
+        var selected = Array.prototype.slice.call(event.target.files || []);
+        if (!selected.length) {
+          event.target.value = '';
+          return;
+        }
+        applyFilesToState(selected);
+        event.target.value = '';
+      });
+      els.startBtn.addEventListener('click', startAnalysis);
+      els.clearBtn.addEventListener('click', clearAll);
+      els.retryBtn.addEventListener('click', retryCurrentJob);
+      els.docsLanguage.addEventListener('change', function () {
+        state.docs.lang = els.docsLanguage.value;
+        state.docs.page = 1;
+        renderDocs();
+      });
+      els.docsStatus.addEventListener('change', function () {
+        state.docs.status = els.docsStatus.value;
+        state.docs.page = 1;
+        renderDocs();
+      });
+      els.docsPageSize.addEventListener('change', function () {
+        state.docs.pageSize = Number(els.docsPageSize.value) || 5;
+        state.docs.page = 1;
+        renderDocs();
+      });
+      els.docsPrev.addEventListener('click', function () {
+        if (!state.data || state.docs.page <= 1) return;
+        state.docs.page -= 1;
+        renderDocs();
+      });
+      els.docsNext.addEventListener('click', function () {
+        if (!state.data || els.docsNext.disabled) return;
+        state.docs.page += 1;
+        renderDocs();
+      });
+      els.gapLevel.addEventListener('change', function () {
+        state.gaps.level = els.gapLevel.value;
+        state.gaps.page = 1;
+        renderGaps();
+      });
+      els.gapType.addEventListener('change', function () {
+        state.gaps.type = els.gapType.value;
+        state.gaps.page = 1;
+        renderGaps();
+      });
+      els.gapPageSize.addEventListener('change', function () {
+        state.gaps.pageSize = Number(els.gapPageSize.value) || 5;
+        state.gaps.page = 1;
+        renderGaps();
+      });
+      els.gapTabFormal.addEventListener('click', function () { setGapTab('formal'); });
+      els.gapTabE3.addEventListener('click', function () { setGapTab('e3'); });
+      els.gapsPrev.addEventListener('click', function () {
+        if (!state.data || state.gaps.page <= 1) return;
+        state.gaps.page -= 1;
+        renderGaps();
+      });
+      els.gapsNext.addEventListener('click', function () {
+        if (!state.data || els.gapsNext.disabled) return;
+        state.gaps.page += 1;
+        renderGaps();
+      });
+      els.e3Type.addEventListener('change', function () {
+        state.gaps.e3Type = els.e3Type.value;
+        state.gaps.e3Page = 1;
+        renderGaps();
+      });
+      els.e3PageSize.addEventListener('change', function () {
+        state.gaps.e3PageSize = Number(els.e3PageSize.value) || 5;
+        state.gaps.e3Page = 1;
+        renderGaps();
+      });
+      els.e3Prev.addEventListener('click', function () {
+        if (!state.data || state.gaps.e3Page <= 1) return;
+        state.gaps.e3Page -= 1;
+        renderGaps();
+      });
+      els.e3Next.addEventListener('click', function () {
+        if (!state.data || els.e3Next.disabled) return;
+        state.gaps.e3Page += 1;
+        renderGaps();
+      });
+      els.topicScope.addEventListener('change', function () {
+        state.topics.scope = els.topicScope.value;
+        state.topics.page = 1;
+        renderTopics();
+      });
+      els.topicPageSize.addEventListener('change', function () {
+        state.topics.pageSize = Number(els.topicPageSize.value) || 3;
+        state.topics.page = 1;
+        renderTopics();
+      });
+      els.topicsPrev.addEventListener('click', function () {
+        if (!state.data || state.topics.page <= 1) return;
+        state.topics.page -= 1;
+        renderTopics();
+      });
+      els.topicsNext.addEventListener('click', function () {
+        if (!state.data || els.topicsNext.disabled) return;
+        state.topics.page += 1;
+        renderTopics();
+      });
+      els.drawerClose.addEventListener('click', closeDrawer);
+      els.drawerBackdrop.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !els.evidenceDrawer.hidden) closeDrawer();
+      });
+      document.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!(target instanceof Element)) return;
+        var stepButton = target.closest('[data-step]');
+        if (stepButton) {
+          goStep(stepButton.getAttribute('data-step'));
+          return;
+        }
+        var goButton = target.closest('[data-go]');
+        if (goButton) {
+          goStep(goButton.getAttribute('data-go'));
+          return;
+        }
+        var evidenceButtonNode = target.closest('[data-evidence-id]');
+        if (evidenceButtonNode) {
+          openDrawer(evidenceButtonNode.getAttribute('data-evidence-id'));
+          return;
+        }
+        var retryButtonNode = target.closest('[data-retry-job]');
+        if (retryButtonNode) {
+          retryCurrentJob();
+          return;
+        }
+        var removeButton = target.closest('[data-remove-index]');
+        if (removeButton) {
+          removeFileAt(Number(removeButton.getAttribute('data-remove-index')));
+        }
+      });
+
+      resetFilters();
+      renderFileList();
+      renderAll();
+      updateControls();
+      goStep(1);
+      restoreJobFromStorage();
+    })();
+
+
+
+
+  </script>
+</body>
+</html>

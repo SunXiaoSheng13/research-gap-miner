@@ -1,0 +1,585 @@
+'use strict';
+
+const path = require('path');
+const express = require('express');
+const multer = require('multer');
+const llm = require('./src/llm');
+const jobs = require('./src/jobs');
+const pipeline = require('./src/pipeline');
+const { initDb, getDb } = require('./src/db');
+const { parsePdfBuffer } = require('./src/parse');
+
+const SERVICE_NAME = '06-mvp';
+const DEFAULT_PORT = 3001;
+const MAX_FILES = 100;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_M1_FILES = 10;
+const MAX_TOTAL_SIZE = 500 * 1024 * 1024;
+const MAX_M1_PAGES = 500;
+
+const rawPort = Number(process.env.PORT);
+const PORT = Number.isInteger(rawPort) && rawPort > 0 && rawPort < 65536
+  ? rawPort
+  : DEFAULT_PORT;
+
+const app = express();
+app.use(express.json({ limit: '1mb' }));
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: MAX_FILES
+  }
+});
+
+const uploadM1 = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: MAX_M1_FILES
+  }
+});
+
+function decodeName(name) {
+  const value = String(name || 'unnamed.pdf');
+  if (/[^\x00-\xFF]/.test(value)) return value;
+  try {
+    const decoded = Buffer.from(value, 'latin1').toString('utf8');
+    return decoded.includes('�') ? value : decoded;
+  } catch (_) {
+    return value;
+  }
+}
+
+function multerErrorMessage(error) {
+  if (error && error.code === 'LIMIT_FILE_SIZE') {
+    return '单个文件不能超过 50 MB';
+  }
+  if (error && error.code === 'LIMIT_FILE_COUNT') {
+    return '一次最多上传 100 个文件';
+  }
+  if (error && error.code === 'LIMIT_UNEXPECTED_FILE') {
+    return '文件字段名必须为 files';
+  }
+  return (error && error.message) || '上传失败';
+}
+
+function receiveFiles(req, res, next) {
+  upload.array('files', MAX_FILES)(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ ok: false, error: multerErrorMessage(error) });
+    }
+    next();
+  });
+}
+
+function receiveM1Files(req, res, next) {
+  uploadM1.array('files', MAX_M1_FILES)(req, res, (error) => {
+    if (!error) return next();
+
+    let code = 'UPLOAD_FAILED';
+    let status = 400;
+    let message = '上传失败';
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      code = 'FILE_TOO_LARGE';
+      status = 413;
+      message = '单个文件不能超过 50 MB';
+    } else if (error.code === 'LIMIT_FILE_COUNT') {
+      code = 'TOO_MANY_FILES';
+      message = '一次最多上传 10 个 PDF';
+    } else if (error.code === 'LIMIT_UNEXPECTED_FILE') {
+      code = 'BAD_FIELD';
+      message = '文件字段名必须为 files';
+    } else {
+      message = (error && error.message) || message;
+    }
+    return res.status(status).json({ ok: false, stage: 'upload', code, error: message });
+  });
+}
+
+function ensureStorage() {
+  try {
+    return getDb();
+  } catch (error) {
+    if (error && error.code === 'DB_NOT_INITIALIZED') return initDb();
+    throw error;
+  }
+}
+
+function safeErrorMessage(error) {
+  let message = (error && error.message) || String(error) || '分析失败';
+  try {
+    const config = llm.getConfig();
+    if (config.apiKey) message = message.split(config.apiKey).join('[REDACTED]');
+  } catch (_) {
+    // Never let redaction failures surface a key.
+  }
+  return message
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
+    .replace(/(api[_-]?key\s*[=:]\s*)[^\s&,;]+/gi, '$1[REDACTED]')
+    .slice(0, 600);
+}
+
+function m1Error(message, code, stage) {
+  return new pipeline.PipelineError(message, { code, stage });
+}
+
+function isPdfBuffer(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 5) return false;
+  return buffer.subarray(0, 1024).includes(Buffer.from('%PDF-', 'latin1'));
+}
+
+function publicDocument(document) {
+  return {
+    id: document.id,
+    name: document.name,
+    size: document.size,
+    pageCount: document.pageCount,
+    textLength: document.textLength,
+    chineseChars: document.chineseChars,
+    latinChars: document.latinChars,
+    sample: document.sample,
+    isScanned: document.isScanned,
+    isEncrypted: document.isEncrypted,
+    parseError: document.parseError || null,
+    extractionError: document.extractionError || null,
+    extractionErrorCode: document.extractionErrorCode || null,
+    excludedReason: document.excludedReason || null
+  };
+}
+
+function statusForM1Error(error) {
+  const code = error && error.code;
+  if (['NO_FILES', 'TOO_MANY_FILES', 'BAD_FIELD', 'DUPLICATE_FILENAME', 'FILE_INVALID'].includes(code)) {
+    return 400;
+  }
+  if (['FILE_TOO_LARGE', 'TOTAL_TOO_LARGE', 'PAGES_TOO_MANY'].includes(code)) {
+    return 413;
+  }
+  if (code === 'LLM_TIMEOUT') return 504;
+  if (code === 'LLM_RATE_LIMIT') return 503;
+  if (code === 'LLM_NOT_CONFIGURED') return 503;
+  if ([
+    'NO_ANALYZABLE_DOCUMENTS',
+    'NO_DOCUMENTS',
+    'NO_CARDS',
+    'NO_VALID_GAPS',
+    'NO_FORMAL_GAPS',
+    'NO_E1_GAPS',
+    'RESULT_BELOW_TARGET',
+    'PIPELINE_SCHEMA'
+  ].includes(code)) {
+    return 422;
+  }
+  if ([
+    'LLM_AUTH',
+    'LLM_QUOTA',
+    'LLM_ENDPOINT',
+    'LLM_BAD_REQUEST',
+    'LLM_NETWORK',
+    'LLM_SERVER',
+    'LLM_BAD_RESPONSE',
+    'LLM_INVALID_JSON',
+    'LLM_EMPTY_CONTENT',
+    'LLM_TRUNCATED',
+    'LLM_REQUEST'
+  ].includes(code)) {
+    return 502;
+  }
+  return 500;
+}
+
+function updateJobSafe(job, patch) {
+  if (!job) return null;
+  try {
+    return jobs.updateJob(job.id, patch);
+  } catch (error) {
+    console.warn(`[jobs] 更新失败：${(error && error.code) || 'JOB_UPDATE_FAILED'}`);
+    return null;
+  }
+}
+
+function failJob(job, stage, code, message) {
+  updateJobSafe(job, {
+    stage,
+    status: 'failed',
+    error: `${code}: ${message}`.slice(0, 2000)
+  });
+}
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, service: SERVICE_NAME, m0: true });
+});
+
+app.post('/api/jobs', (req, res) => {
+  try {
+    ensureStorage();
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const job = jobs.createJob({
+      projectId: body.projectId,
+      stage: body.stage,
+      status: body.status,
+      progress: body.progress
+    });
+    return res.status(201).json({ ok: true, job });
+  } catch (error) {
+    return res.status(400).json({
+      ok: false,
+      stage: 'jobs',
+      code: (error && error.code) || 'JOB_CREATE_FAILED',
+      error: safeErrorMessage(error)
+    });
+  }
+});
+
+app.get('/api/jobs/:id', (req, res) => {
+  try {
+    ensureStorage();
+    const job = jobs.getJob(req.params.id);
+    if (!job) {
+      return res.status(404).json({
+        ok: false,
+        stage: 'jobs',
+        code: 'JOB_NOT_FOUND',
+        error: 'job 不存在'
+      });
+    }
+    return res.json({ ok: true, job });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      stage: 'jobs',
+      code: (error && error.code) || 'JOB_READ_FAILED',
+      error: safeErrorMessage(error)
+    });
+  }
+});
+
+app.post('/api/parse-pages', receiveFiles, async (req, res) => {
+  const files = req.files || [];
+  if (files.length === 0) {
+    return res.status(400).json({
+      ok: false,
+      error: '没有收到文件（multipart 字段名应为 files）'
+    });
+  }
+
+  try {
+    const results = [];
+    for (const file of files) {
+      const parsed = await parsePdfBuffer(file.buffer);
+      results.push({
+        name: decodeName(file.originalname),
+        size: file.size,
+        pages: parsed.pages,
+        pageCount: parsed.pageCount,
+        textLength: parsed.textLength,
+        chineseChars: parsed.chineseChars,
+        latinChars: parsed.latinChars,
+        sample: parsed.sample,
+        isScanned: parsed.isScanned,
+        isEncrypted: parsed.isEncrypted,
+        error: parsed.error
+      });
+    }
+    return res.json({ ok: true, files: results });
+  } catch (error) {
+    console.error('[parse-pages]', error);
+    return res.status(500).json({
+      ok: false,
+      error: `PDF 解析过程异常：${(error && error.message) || String(error)}`
+    });
+  }
+});
+
+app.post('/api/m1/analyze', receiveM1Files, async (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  const timings = { parse: 0, extract: 0, gaps: 0, topics: 0 };
+  const startedAt = Date.now();
+  let job = null;
+
+  try {
+    if (files.length === 0) {
+      throw m1Error('没有收到文件（multipart 字段名应为 files）', 'NO_FILES', 'upload');
+    }
+    if (files.length > MAX_M1_FILES) {
+      throw m1Error('一次最多上传 10 个 PDF', 'TOO_MANY_FILES', 'upload');
+    }
+
+    const totalSize = files.reduce((sum, file) => sum + (file.buffer ? file.buffer.length : 0), 0);
+    if (totalSize > MAX_TOTAL_SIZE) {
+      throw m1Error('上传文件总大小不能超过 500 MB', 'TOTAL_TOO_LARGE', 'upload');
+    }
+
+    const seenNames = new Set();
+    for (const file of files) {
+      const name = decodeName(file.originalname);
+      const key = name.normalize('NFKC').trim().toLowerCase();
+      if (seenNames.has(key)) {
+        throw m1Error(`文件名重复：${name}。为保证证据可追溯，请重命名后重试。`, 'DUPLICATE_FILENAME', 'upload');
+      }
+      seenNames.add(key);
+      if (!isPdfBuffer(file.buffer)) {
+        throw m1Error(`不是有效的 PDF 文件：${name}`, 'FILE_INVALID', 'upload');
+      }
+    }
+
+    ensureStorage();
+    try {
+      job = jobs.createJob({
+        stage: 'parse',
+        status: 'running',
+        progress: 0.02
+      });
+    } catch (error) {
+      throw m1Error(`无法创建任务记录：${safeErrorMessage(error)}`, 'JOB_CREATE_FAILED', 'jobs');
+    }
+
+    const parseStart = Date.now();
+    const internalDocuments = [];
+    let totalPages = 0;
+
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const name = decodeName(file.originalname);
+      const parsed = await parsePdfBuffer(file.buffer);
+      totalPages += parsed.pageCount || 0;
+      if (totalPages > MAX_M1_PAGES) {
+        throw m1Error(
+          `总页数超过上限：已解析 ${totalPages} 页，M1 单次最多 ${MAX_M1_PAGES} 页。`,
+          'PAGES_TOO_MANY',
+          'parse'
+        );
+      }
+
+      const document = {
+        id: `doc-${index + 1}`,
+        name,
+        size: file.size,
+        pageCount: parsed.pageCount || 0,
+        textLength: parsed.textLength || 0,
+        chineseChars: parsed.chineseChars || 0,
+        latinChars: parsed.latinChars || 0,
+        sample: parsed.sample || '',
+        isScanned: Boolean(parsed.isScanned),
+        isEncrypted: Boolean(parsed.isEncrypted),
+        pages: parsed.pages || [],
+        parseError: parsed.error || null,
+        extractionError: null,
+        extractionErrorCode: null,
+        excludedReason: null
+      };
+      if (document.parseError) {
+        // Keep the failed document visible in the response.
+      } else if (document.isScanned || document.textLength === 0) {
+        document.excludedReason = '扫描件或可提取文本不足，未进入抽取';
+      }
+      internalDocuments.push(document);
+
+      updateJobSafe(job, {
+        stage: 'parse',
+        progress: Math.min(0.3, 0.02 + 0.28 * ((index + 1) / files.length))
+      });
+    }
+    timings.parse = Date.now() - parseStart;
+
+    const analyzable = internalDocuments.filter((document) => (
+      !document.parseError && !document.excludedReason && document.pages.length > 0
+    ));
+    if (analyzable.length === 0) {
+      throw m1Error(
+        '没有可分析的文献：全部为损坏、加密、扫描件或无可提取文本。',
+        'NO_ANALYZABLE_DOCUMENTS',
+        'parse'
+      );
+    }
+
+    updateJobSafe(job, { stage: 'extract', progress: 0.32 });
+    const extractStart = Date.now();
+    const cards = await pipeline.extractCards(analyzable);
+    timings.extract = Date.now() - extractStart;
+
+    updateJobSafe(job, { stage: 'gaps', progress: 0.62 });
+    const gapsStart = Date.now();
+    const gapResult = await pipeline.findGaps(analyzable, cards);
+    timings.gaps = Date.now() - gapsStart;
+
+    if (gapResult.gaps.length === 0) {
+      throw m1Error(
+        `没有满足证据规则的正式缺口（E3 待核实 ${gapResult.e3.length} 条）；未伪造正式缺口。`,
+        'NO_FORMAL_GAPS',
+        'gaps'
+      );
+    }
+
+    updateJobSafe(job, { stage: 'topics', progress: 0.85 });
+    const topicsStart = Date.now();
+    const topics = await pipeline.generateTopics(gapResult.gaps);
+    timings.topics = Date.now() - topicsStart;
+
+    const documentSummaries = internalDocuments.map(publicDocument);
+    const warnings = [];
+    if (gapResult.warnings && gapResult.warnings.length) warnings.push(...gapResult.warnings);
+    const parseFailures = documentSummaries.filter((document) => document.parseError);
+    if (parseFailures.length) {
+      warnings.push(`${parseFailures.length} 篇 PDF 解析失败，已在文献列表中标注。`);
+    }
+    const excluded = documentSummaries.filter((document) => document.excludedReason);
+    if (excluded.length) {
+      warnings.push(`${excluded.length} 篇文献被排除（扫描件/文本不足），未进入抽取。`);
+    }
+    const extractionFailures = documentSummaries.filter((document) => document.extractionError);
+    if (extractionFailures.length) {
+      warnings.push(`${extractionFailures.length} 篇文献结构化抽取失败，未进入缺口分析。`);
+    }
+
+    const evidenceVerified = gapResult.gaps.reduce(
+      (sum, gap) => sum + (gap.evidence ? gap.evidence.length : 0),
+      0
+    );
+    const stats = {
+      documentsUploaded: files.length,
+      documentsParsed: documentSummaries.filter((document) => !document.parseError).length,
+      documentsAnalyzed: analyzable.length,
+      documentsFailed: documentSummaries.filter((document) => document.parseError).length,
+      documentsExcluded: excluded.length,
+      pages: totalPages,
+      textLength: documentSummaries.reduce((sum, document) => sum + document.textLength, 0),
+      cards: cards.length,
+      candidates: gapResult.stats.candidates,
+      gaps: gapResult.gaps.length,
+      e3: gapResult.e3.length,
+      topics: topics.length,
+      evidenceVerified,
+      evidenceRejected: gapResult.stats.rejectedEvidence,
+      stageMs: timings,
+      durationMs: Date.now() - startedAt
+    };
+
+    updateJobSafe(job, {
+      stage: 'done',
+      status: 'succeeded',
+      progress: 1
+    });
+
+    return res.json({
+      ok: true,
+      jobId: job ? job.id : null,
+      stats,
+      documents: documentSummaries,
+      cards,
+      gaps: gapResult.gaps,
+      e3: gapResult.e3,
+      topics,
+      warnings
+    });
+  } catch (error) {
+    const stage = (error && error.stage) || 'pipeline';
+    const code = (error && error.code) || 'M1_ERROR';
+    const message = safeErrorMessage(error);
+    failJob(job, stage, code, message);
+    console.error(`[m1] failed stage=${stage} code=${code}`);
+    return res.status(statusForM1Error(error)).json({
+      ok: false,
+      stage,
+      code,
+      error: message,
+      jobId: job ? job.id : null
+    });
+  }
+});
+
+app.get('/app', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'app.html'));
+});
+
+app.get('/m1', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'm1.html'));
+});
+
+app.get('/', (req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选题工作台 MVP · M0/M1</title>
+  <style>
+    body { margin: 0; background: #f7f4ed; color: #1e2a36;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; line-height: 1.7; }
+    main { max-width: 760px; margin: 64px auto; padding: 0 24px; }
+    .card { background: #fffdf8; border: 1px solid #ddd6c8; border-radius: 14px; padding: 28px 32px;
+      box-shadow: 0 10px 30px rgba(31, 58, 95, .08); }
+    h1 { color: #1f3a5f; font-size: 26px; margin: 0 0 6px; }
+    h2 { color: #1f3a5f; font-size: 16px; margin: 24px 0 8px; }
+    .tag { display: inline-block; background: #e3f0ef; color: #2a7f7f; border-radius: 999px;
+      padding: 2px 10px; font-size: 12px; font-weight: 700; }
+    code { background: #f2eee5; border-radius: 5px; padding: 2px 6px; }
+    .muted { color: #6b7785; font-size: 13px; }
+    .button { display: inline-block; margin-top: 10px; background: #1f3a5f; color: #fff;
+      text-decoration: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <span class="tag">M0 基础设施 + M1 核心链</span>
+      <h1>选题工作台 MVP 已启动</h1>
+      <p>当前服务运行在 <code>http://localhost:${PORT}</code>。M1 已提供真实 LLM 抽取、缺口证据校验和选题生成的最小垂直切片。</p>
+
+      <h2>可用入口</h2>
+      <ul>
+        <li><a href="/m1">打开 M1 核心链页面</a>：上传 1–10 篇 PDF，查看文献卡、E1/E2 缺口、E3 待核实与选题</li>
+        <li><code>POST /api/m1/analyze</code>：M1 同步分析接口</li>
+        <li><code>POST /api/parse-pages</code>：真实 PDF 页级解析（M0 保留）</li>
+        <li><code>GET /api/health</code>、<code>POST /api/jobs</code>、<code>GET /api/jobs/:id</code></li>
+      </ul>
+
+      <h2>尚未实现</h2>
+      <p class="muted">60 篇全量、真实导出、激活码业务、历史项目与完整 A1–A34 验收仍未完成。M1 页面固定标注当前边界，不把部分结果冒充完整产品。</p>
+
+      <p class="muted">05 原型的完整 UI 仍运行在 3000 端口；本服务使用 3001，互不覆盖。</p>
+    </div>
+  </main>
+</body>
+</html>`);
+});
+
+function startServer(options = {}) {
+  const db = initDb(options.db || {});
+  const port = Number.isInteger(options.port) ? options.port : PORT;
+  const server = app.listen(port, () => {
+    const address = server.address();
+    const actualPort = address && typeof address === 'object' ? address.port : port;
+    console.log(`06-MVP 服务已启动：http://localhost:${actualPort}`);
+    console.log(`数据库：${db.backend} · ${db.path}`);
+    if (!llm.isConfigured()) {
+      console.log('LLM：未配置（M1 分析不可用，请填写 06-mvp/.env）');
+    } else {
+      console.log('LLM：配置已读取（M1 将真实调用）');
+    }
+  });
+  return { server, db, port };
+}
+
+if (require.main === module) {
+  try {
+    startServer();
+  } catch (error) {
+    console.error(`服务启动失败：${(error && error.message) || String(error)}`);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = {
+  app,
+  startServer,
+  PORT,
+  MAX_FILES,
+  MAX_FILE_SIZE,
+  MAX_M1_FILES,
+  MAX_TOTAL_SIZE,
+  MAX_M1_PAGES
+};

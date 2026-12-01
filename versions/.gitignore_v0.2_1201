@@ -1,0 +1,13 @@
+node_modules/
+.env
+uploads/
+exports/
+data/uploads/
+data/exports/
+data/activation-codes.txt
+06-mvp/data/uploads/
+06-mvp/data/exports/
+06-mvp/data/activation-codes.txt
+*.db
+*.log
+.DS_Store

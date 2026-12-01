@@ -1,0 +1,19 @@
+{
+  "name": "gapdesk-06-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "选题工作台 MVP · M0 基础设施（DB、PDF 页级解析、LLM 客户端骨架）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node tests/m0-smoke.js"
+  },
+  "engines": {
+    "node": ">=20.16.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5"
+  }
+}
