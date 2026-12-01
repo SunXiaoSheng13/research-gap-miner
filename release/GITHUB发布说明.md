@@ -1,6 +1,13 @@
-# GitHub 发布说明（本地已准备，尚未实际发布）
+# GitHub 发布说明（已发布）
 
-当前机器没有 `git`、`gh` 或 `GITHUB_TOKEN`，因此本次没有创建仓库、没有 push、没有 Pages 链接。以下是可直接执行的两条路径。发布前请确认用户已书面接受 P-02/P-03，且不要把 `.env`、`data/`、激活码、PDF、数据库或日志提交。
+已发布状态：
+
+- 仓库：<https://github.com/SunXiaoSheng13/research-gap-miner>
+- 分支：`main`，最新提交以仓库为准
+- Pages：<https://SunXiaoSheng13.github.io/research-gap-miner/>（`main` `/docs`，纯静态样例演示）
+- Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.0>（`gapdesk-06-mvp-v1.0.zip`）
+
+本文保留为后续发布/复现步骤；以下“路径 A/B”是首次发布前的操作记录。不要提交 `.env`、`data/`、激活码、PDF、数据库或日志。
 
 ## 需要上传的目录
 

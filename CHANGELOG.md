@@ -66,8 +66,9 @@
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
 | 06-mvp/docs/index.html | v0.1 | 2026-12-01 00:15 | —（首版，无快照；Pages 演示副本） |
-| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 00:12 | —（构建产物，无快照；可从 06-mvp 重建） |
-| release/GITHUB发布说明.md | v0.1 | 2026-12-01 00:12 | —（首版，无快照；未发布） |
+| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 12:46 | —（构建产物，无快照；可从 06-mvp 重建） |
+| release/GITHUB发布说明.md | v0.2 | 2026-12-01 13:40 | versions/GITHUB发布说明_v0.1_1201.md |
+| .github/workflows/release.yml | v0.1 | 2026-12-01 10:59 | —（首版，无快照；tag 发布） |
 
 ## 变更记录格式
 
