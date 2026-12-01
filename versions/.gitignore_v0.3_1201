@@ -1,0 +1,12 @@
+﻿node_modules/
+.env
+uploads/
+exports/
+data/uploads/
+data/exports/
+data/activation-codes.txt
+06-mvp/data/
+release/gapdesk-06-mvp/
+*.db
+*.log
+.DS_Store

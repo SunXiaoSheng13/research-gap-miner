@@ -32,7 +32,7 @@
 | tests/report-mvp-audit.md | v1.7 | 2026-12-01 22:34 | versions/report-mvp-audit_v1.6_1201.md |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
-| .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
+| .gitignore | v0.4 | 2026-12-01 22:55 | versions/.gitignore_v0.3_1201 |
 | 06-mvp/server.js | v0.11 | 2026-12-01 10:30 | versions/server_v0.10_1130.js |
 | docs/index.html | v0.1 | 2026-11-30 22:10 | —（首版，无快照；Pages 演示） |
 | docs/demo.png | v0.1 | 2026-11-30 22:10 | —（截图，无快照） |
@@ -818,4 +818,12 @@
 - 包校验：提交材料.zip 20 项；SHA-256 见 `提交材料.zip.sha256`（生成时计算）；不含 `.env`/data/激活码/PDF/DB/日志
 - 对应 dialog.md 记录：2026-12-01 22:50
 - 回滚方法：从 versions/ 恢复 02/README；提交材料目录可由源文件重新生成
+
+## 私密使用说明（含激活码）— 2026-12-01 22:55
+
+- 变更文件：`.gitignore` v0.3→v0.4（仅新增忽略规则）；本地私密 `提交材料/使用说明（含激活码）.md`（不提交、不纳入公开 zip）；本地私密 `提交材料-含激活码（请勿上传）.zip`（21 项，独立校验和）
+- 变更原因：用户要求在提交文件中增加使用说明并写入激活码，同时明确禁止上传 GitHub/公开网站
+- 安全处理：私密说明含 11 个本机激活码但不含真实 LLM Key；已加入 `.gitignore`；公开 `提交材料.zip` 保持 20 项且不含该说明；未将私密文件加入任何公开提交
+- 对应 dialog.md 记录：2026-12-01 22:55
+- 回滚方法：删除本地私密说明/私有 zip 即可；`.gitignore` 从 versions/.gitignore_v0.3_1201 恢复
 
