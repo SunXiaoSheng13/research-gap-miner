@@ -30,7 +30,7 @@
 | tests/report-m5-runtime.md | v1.2 | 2026-12-01 12:43 | —（首版，无快照） |
 | 06-mvp/package.json | v0.2 | 2026-11-30 19:18 | versions/package_v0.1_1130.json |
 | 06-mvp/.env.example | v0.2 | 2026-11-29 21:00 | versions/.env.example_v0.1_1129 |
-| .gitignore | v0.2 | 2026-11-30 19:17 | versions/.gitignore_v0.1_1130 |
+| .gitignore | v0.3 | 2026-12-01 13:05 | versions/.gitignore_v0.2_1201 |
 | 06-mvp/server.js | v0.11 | 2026-12-01 10:30 | versions/server_v0.10_1130.js |
 | docs/index.html | v0.1 | 2026-11-30 22:10 | —（首版，无快照；Pages 演示） |
 | docs/demo.png | v0.1 | 2026-11-30 22:10 | —（截图，无快照） |
