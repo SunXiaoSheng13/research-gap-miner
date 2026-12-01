@@ -40,7 +40,7 @@
 | 06-mvp/src/parse.js | v0.2 | 2026-11-29 21:00 | versions/parse_v0.1_1129.js |
 | 06-mvp/src/pipeline.js | v0.3 | 2026-12-01 09:20 | versions/pipeline_v0.2_1130.js |
 | 06-mvp/src/jobs.js | v0.3 | 2026-11-30 19:17 | versions/jobs_v0.2_1130.js |
-| 06-mvp/src/m3.js | v0.12 | 2026-12-01 13:15 | versions/m3_v0.11_1201.js |
+| 06-mvp/src/m3.js | v0.13 | 2026-12-01 19:40 | versions/m3_v0.12_1201.js |
 | 06-mvp/src/m3-store.js | v0.4 | 2026-12-01 09:20 | versions/m3-store_v0.3_1130.js |
 | 06-mvp/src/activation.js | v0.3 | 2026-11-30 20:45 | versions/activation_v0.2_1130.js |
 | 06-mvp/src/projects.js | v0.2 | 2026-12-01 10:45 | versions/projects_v0.1_1130.js |
@@ -48,12 +48,12 @@
 | 06-mvp/src/report.js | v0.5 | 2026-12-01 09:20 | versions/report_v0.4_1130.js |
 | 06-mvp/src/export.js | v0.2 | 2026-12-01 09:19 | versions/export_v0.1_1130.js |
 | 06-mvp/public/m1.html | v0.2 | 2026-11-30 21:07 | versions/m1_v0.1_1130.html |
-| 06-mvp/public/app.html | v0.13 | 2026-12-01 13:00 | versions/app_v0.12_1201.html |
+| 06-mvp/public/app.html | v0.14 | 2026-12-01 13:20 | versions/app_v0.13_1201.html |
 | 06-mvp/tests/m0-smoke.js | v0.1 | 2026-11-29 19:50 | —（首版，无快照；M1 未修改） |
 | 06-mvp/tests/m1-unit.js | v0.2 | 2026-12-01 08:37 | versions/m1-unit_v0.1_1130.js |
 | 06-mvp/tests/m3-unit.js | v0.4 | 2026-12-01 01:00 | versions/m3-unit_v0.3_1130.js |
 | 06-mvp/tests/m5-dedup-unit.js | v0.3 | 2026-12-01 13:15 | versions/m5-dedup-unit_v0.2_1201.js |
-| 06-mvp/tests/m5-classify-unit.js | v0.1 | 2026-12-01 12:45 | —（首版，无快照） |
+| 06-mvp/tests/m5-classify-unit.js | v0.2 | 2026-12-01 19:40 | versions/m5-classify-unit_v0.1_1201.js |
 | 06-mvp/tests/m5-unit.js | v0.1 | 2026-12-01 09:18 | —（首版，无快照） |
 | 06-mvp/tests/m5-step-unit.js | v0.1 | 2026-12-01 10:30 | —（首版，无快照） |
 | 06-mvp/tests/m4-unit.js | v0.2 | 2026-12-01 10:45 | versions/m4-unit_v0.1_1201.js |
@@ -66,7 +66,7 @@
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
 | 06-mvp/docs/index.html | v0.1 | 2026-12-01 00:15 | —（首版，无快照；Pages 演示副本） |
-| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 19:12 | —（构建产物，无快照；可从 06-mvp 重建） |
+| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 20:52 | —（构建产物，无快照；可从 06-mvp 重建） |
 | release/GITHUB发布说明.md | v0.3 | 2026-12-01 19:10 | versions/GITHUB发布说明_v0.2_1201.md |
 | .github/workflows/release.yml | v0.2 | 2026-12-01 19:10 | versions/release-workflow_v0.1_1201.yml |
 
@@ -661,6 +661,14 @@
 - 测试状态：Dev 无命令/浏览器工具，未运行浏览器走查或 JS 语法检查，不判定通过；待主会话/Test 验证后另行判定。
 - 回滚方法：从 versions/ 复制 app_v0.12_1201.html 回 06-mvp/public/app.html 并去掉版本与日期后缀；不删除历史快照。
 
+## M5 A25/A16 CID 乱码 UI v0.14 — 2026-12-01 13:20
+
+- 变更文件：06-mvp/public/app.html v0.13→v0.14
+- 变更原因：接入 A25/A16 新分类 `FILE_CID_GARBLED`——文献卡单一分类徽章增加「乱码/CID」；与加密/扫描件/非研究/解析失败/重复/可能重复的互斥与既有徽章逻辑保持不变，不重复堆叠。文献库汇总「排除分类」纳入 `stats.cidGarbledExcluded`：仅当数值存在且 >0 时在「加密 X / 扫描 Y / 非研究 Z」后追加「 / 乱码 W」，并计入合计 >0 的显示条件；旧结果缺该字段时不显示「乱码」假数，原三项计数仍按原口径显示。
+- 对应 dialog.md 记录：2026-12-01 13:20 两条
+- 测试状态：Dev 无命令/浏览器工具，未运行浏览器走查或 JS 语法检查，不判定通过；待主会话/Test 验证后另行判定。
+- 回滚方法：从 versions/ 复制 app_v0.13_1201.html 回 06-mvp/public/app.html 并去掉版本与日期后缀；不删除历史快照。
+
 ## D-11 标题页眉修复 v0.11→v0.12 — 2026-12-01 13:15
 
 - 变更文件：06-mvp/src/m3.js v0.11→v0.12、06-mvp/tests/m5-dedup-unit.js v0.2→v0.3
@@ -713,4 +721,19 @@
 - 测试状态：ZIP 35 entries、365,821 B；README 含 `releases/latest`；沿用此前干净目录 npm install/启动验证
 - 发布验证：tag `v1.0.1` push 后 Release workflow 成功；Release `https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.1`，asset `gapdesk-06-mvp-v1.0.zip` 365,821 B；Pages 自动 build 成功、URL HTTP 200
 - 回滚方法：旧包/旧指南快照在 versions/；可重建
+
+## M5 A16 CID 乱码分类 v0.12→v0.13 — 2026-12-01 19:40
+
+- 变更文件：06-mvp/src/m3.js v0.12→v0.13、06-mvp/tests/m5-classify-unit.js v0.1→v0.2（Dev 先建 versions/m5-classify-unit_v0.1_1201.js 快照）。未改 app/server/README/其他测试/01–05/验收标准。
+- 变更原因：全量审计 A25 FAIL——58 语料 `N01_机器人和人工智能对就业的影响及趋势_2019.pdf` 11 页文本 0 CJK、latin 3461、suspicious 2492/14371=17.3%（大量 Latin-1/扩展符号），仍被计为可分析并生成文献卡，card 内容无原文汉字支撑。新增 `EXCLUSION_CODES.CID_GARBLED='FILE_CID_GARBLED'` 与固定原因「CID 编码乱码：无可读中文且异常字符过多，未进入分析」；在扫描之后、非研究之前检测：文件名含 CJK、`chineseChars===0`、非空白字符 ≥200、`[\u0080-ɏͰ-ϿЀ-ӿ�]` 占非空白字符 ≥5% → `parseStatus='excluded'`、`parseError=null`、不进 `failedDocuments`、不参与抽取；借助 `excludedReason` 使 DOI/标题/全文去重跳过，SHA-256 仍合并。`buildStats` 增加 `cidGarbledExcluded`；`ensureClassificationFields` 在 retry 按 isCid/原因重建编码；`publicDocument` 原已携带 `exclusionCode`。未误伤干净英文论文（含中文文件名：suspicious≈0）。tests/m5-classify-unit.js v0.2 扩到 18 个用例（原 14 + 4 个 CID 用例，并扩展 retry/混合批次/58 模拟）：N01 比例与编码、不进 failed/analyzed、200/5% 与 199/4.9% 边界、干净英文英文名/中文名/少量重音、中文正文、非 CJK 文件名、SHA 合并、retry 重建、混合批次 stats、58 模拟（8 扫描+1 乱码+1 既有去重+47 干净→analyzed 48/excluded 10/0 failed）。58 预期：analyzed 48、excluded 10（8 FILE_SCANNED + 1 FILE_CID_GARBLED + 1 同题去重）、0 failed；N01 不再生成文献卡。
+- 对应 dialog.md 记录：2026-12-01 19:40 两条
+- 测试状态：Dev 当前上下文无命令执行工具，未运行 `node --check`、`node tests/m5-classify-unit.js`、服务重启或 58 回归；不伪造 PASS、不判定通过。主会话重启并跑单测后重跑 58 验证。
+- 回滚方法：从 versions/ 复制 m3_v0.12_1201.js 回 06-mvp/src/m3.js、m5-classify-unit_v0.1_1201.js 回 06-mvp/tests/m5-classify-unit.js，并去掉版本与日期后缀；不删除历史快照。
+
+## Release v1.0.2 A25 最终包 — 2026-12-01 20:52
+
+- 变更文件：release/gapdesk-06-mvp-v1.0.zip 重建（含 m3 v0.13 CID、app v0.14 乱码徽章、m5-classify v0.2）、06-mvp/src/m3.js v0.13、public/app.html v0.14、tests/m5-classify-unit.js v0.2
+- 变更原因：A25 审计发现 N01 CID 乱码被分析；修复后重建 Release，确保 v1.0.2 资产与最终代码一致
+- 实测：最终 58 job `31d40670…` succeeded 604,812ms（10m4.8），58 上传/48 分析/10 排除/0 失败（8 扫描+1 CID+1 同题去重），30 缺口/5 选题/5 可行性/42 证据；N01 `FILE_CID_GARBLED` 无卡；A3 20/20；ZIP 368,332 B/35 entries；待 tag v1.0.2 release 验证
+- 回滚方法：旧包从 versions/ 或重新构建；不删除历史
 

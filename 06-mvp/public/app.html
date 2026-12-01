@@ -3971,9 +3971,14 @@
         var encryptedExcluded = numericOrNull(stats.encryptedExcluded);
         var scannedExcluded = numericOrNull(stats.scannedExcluded);
         var nonResearchExcluded = numericOrNull(stats.nonResearchExcluded);
+        var cidGarbledExcluded = numericOrNull(stats.cidGarbledExcluded);
         if (encryptedExcluded !== null && scannedExcluded !== null && nonResearchExcluded !== null &&
-          encryptedExcluded + scannedExcluded + nonResearchExcluded > 0) {
-          items.push(['排除分类', '加密 ' + encryptedExcluded + ' / 扫描 ' + scannedExcluded + ' / 非研究 ' + nonResearchExcluded]);
+          encryptedExcluded + scannedExcluded + nonResearchExcluded + (cidGarbledExcluded || 0) > 0) {
+          var exclusionText = '加密 ' + encryptedExcluded + ' / 扫描 ' + scannedExcluded + ' / 非研究 ' + nonResearchExcluded;
+          if (cidGarbledExcluded !== null && cidGarbledExcluded > 0) {
+            exclusionText += ' / 乱码 ' + cidGarbledExcluded;
+          }
+          items.push(['排除分类', exclusionText]);
         }
         els.docsSummary.innerHTML = items.map(function (item) {
           return '<div class="stat"><div class="k">' + escapeHtml(item[0]) + '</div><div class="v">' + escapeHtml(item[1]) + '</div></div>';
@@ -4015,6 +4020,7 @@
         var classificationLabel = '';
         if (doc.exclusionCode === 'FILE_ENCRYPTED') classificationLabel = '加密';
         else if (doc.exclusionCode === 'FILE_SCANNED') classificationLabel = '扫描件';
+        else if (doc.exclusionCode === 'FILE_CID_GARBLED') classificationLabel = '乱码/CID';
         else if (doc.exclusionCode === 'FILE_NON_RESEARCH' || doc.isNonResearch === true) classificationLabel = '非研究';
         else if (doc.failureCode === 'PDF_PARSE_FAILED') classificationLabel = '解析失败';
         var classificationBadge = classificationLabel && classificationLabel !== status.label

@@ -4,11 +4,12 @@
  * M5 A16 classification unit checks.
  *
  * Covers encrypted -> excluded/FILE_ENCRYPTED (never a parse failure),
- * scanned/no extractable text -> FILE_SCANNED, non-research by filename or
- * page-1 text -> FILE_NON_RESEARCH, real parse errors -> PDF_PARSE_FAILED,
- * no false positives for 报告/政策/指南 wording, publicDocument/stats fields,
- * and dedup ordering: encrypted/scanned/non-research skip DOI/title/full-text
- * matching while SHA-256 exact merging still runs.
+ * scanned/no extractable text -> FILE_SCANNED, CID-garbled Chinese-named text
+ * -> FILE_CID_GARBLED, non-research by filename or page-1 text ->
+ * FILE_NON_RESEARCH, real parse errors -> PDF_PARSE_FAILED, no false positives
+ * for 报告/政策/指南 wording, publicDocument/stats fields, and dedup ordering:
+ * excluded documents skip DOI/title/full-text matching while SHA-256 exact
+ * merging still runs.
  *
  * Fake documents and fake parsed objects only: no real PDF, LLM or DB.
  *
@@ -115,6 +116,17 @@ function seededText(seed, length) {
   return output;
 }
 
+// Mirrors the audited N01 file: 11 pages, 14371 non-whitespace characters,
+// 2492 suspicious Latin-1 characters (17.3%), zero CJK.
+function n01GarbledPages() {
+  const pages = [];
+  for (let page = 1; page <= 10; page += 1) {
+    pages.push({ page, text: 'a'.repeat(1187) });
+  }
+  pages.push({ page: 11, text: `${'a'.repeat(9)}${'Ã'.repeat(2492)}` });
+  return pages;
+}
+
 test('A16 encrypted: excluded as FILE_ENCRYPTED, not a parse failure', () => {
   const parsed = fakeParsed({
     pages: [],
@@ -196,6 +208,118 @@ test('A16 scanned/no text: excluded as FILE_SCANNED without blocking or failing'
     assert.equal(stats.nonResearchExcluded, 0);
     assert.equal(publicDocument(document).exclusionCode, 'FILE_SCANNED');
   }
+});
+
+test('A16 CID-garbled: N01-style Chinese-named garbage text is excluded, not failed', () => {
+  const name = 'N01_机器人和人工智能对就业的影响及趋势_2019.pdf';
+  const parsed = fakeParsed({ pages: n01GarbledPages(), chineseChars: 0 });
+  assert.equal(parsed.textLength, 14371);
+
+  const classification = classifyParsedDocument({ name, parsed });
+  assert.equal(classification.parseStatus, 'excluded');
+  assert.equal(
+    classification.excludedReason,
+    'CID 编码乱码：无可读中文且异常字符过多，未进入分析'
+  );
+  assert.equal(classification.exclusionCode, EXCLUSION_CODES.CID_GARBLED);
+  assert.equal(classification.exclusionCode, 'FILE_CID_GARBLED');
+  assert.equal(classification.parseError, null);
+  assert.equal(classification.failureCode, null);
+  assert.equal(classification.isNonResearch, false);
+
+  const document = documentFromParsed(name, parsed);
+  assert.equal(documentFailure(document), null);
+  const stats = statsFor([document]);
+  assert.equal(stats.documentsExcluded, 1);
+  assert.equal(stats.documentsFailed, 0);
+  assert.equal(stats.documentsAnalyzed, 0);
+  assert.equal(stats.cidGarbledExcluded, 1);
+  assert.equal(stats.scannedExcluded, 0);
+  assert.equal(stats.encryptedExcluded, 0);
+  assert.equal(stats.nonResearchExcluded, 0);
+
+  const safe = publicDocument(document);
+  assert.equal(safe.exclusionCode, 'FILE_CID_GARBLED');
+  assert.equal(safe.failureCode, null);
+  assert.equal(safe.isNonResearch, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(safe, 'path'), false);
+});
+
+test('A16 CID-garbled thresholds: 200 non-whitespace chars and 5% are inclusive', () => {
+  const name = '中文文件名_阈值测试.pdf';
+  const build = (total, suspicious) => fakeParsed({
+    pages: [{ page: 1, text: `${'a'.repeat(total - suspicious)}${'Ã'.repeat(suspicious)}` }],
+    chineseChars: 0
+  });
+
+  assert.equal(
+    classifyParsedDocument({ name, parsed: build(1000, 50) }).exclusionCode,
+    'FILE_CID_GARBLED'
+  );
+  assert.equal(classifyParsedDocument({ name, parsed: build(1000, 49) }).exclusionCode, null);
+  assert.equal(
+    classifyParsedDocument({ name, parsed: build(200, 10) }).exclusionCode,
+    'FILE_CID_GARBLED'
+  );
+  assert.equal(classifyParsedDocument({ name, parsed: build(199, 20) }).exclusionCode, null);
+});
+
+test('A16 CID-garbled does not hurt clean English papers, including Chinese filenames', () => {
+  const cleanText = 'Clean English research on construction safety management. '.repeat(30);
+  const variants = [
+    ['clean-english-paper.pdf', fakeParsed({ pages: [{ page: 1, text: cleanText }], chineseChars: 0 })],
+    ['英文论文_中文文件名.pdf', fakeParsed({ pages: [{ page: 1, text: cleanText }], chineseChars: 0 })],
+    ['英文论文_少量重音.pdf', fakeParsed({
+      pages: [{ page: 1, text: `${'a'.repeat(990)}${'é'.repeat(10)}` }],
+      chineseChars: 0
+    })]
+  ];
+  for (const [name, parsed] of variants) {
+    const classification = classifyParsedDocument({ name, parsed });
+    assert.equal(classification.parseStatus, 'parsed', name);
+    assert.equal(classification.exclusionCode, null, name);
+    assert.equal(classification.isNonResearch, false, name);
+    const document = documentFromParsed(name, parsed);
+    const stats = statsFor([document]);
+    assert.equal(stats.documentsAnalyzed, 1, name);
+    assert.equal(stats.cidGarbledExcluded, 0, name);
+  }
+
+  // Chinese content is never CID-garbled by this rule.
+  const chinese = fakeParsed({
+    pages: [{ page: 1, text: `施工安全管理研究。${'a'.repeat(800)}${'Ã'.repeat(100)}` }],
+    chineseChars: 40
+  });
+  assert.equal(
+    classifyParsedDocument({ name: '中文研究论文.pdf', parsed: chinese }).parseStatus,
+    'parsed'
+  );
+
+  // A non-CJK filename is required even when the text looks garbled.
+  const englishName = fakeParsed({
+    pages: [{ page: 1, text: `${'a'.repeat(800)}${'Ã'.repeat(200)}` }],
+    chineseChars: 0
+  });
+  assert.equal(
+    classifyParsedDocument({ name: 'garbled-english.pdf', parsed: englishName }).parseStatus,
+    'parsed'
+  );
+});
+
+test('A16 CID-garbled documents still merge by SHA-256 but not by text', () => {
+  const parsed = fakeParsed({ pages: n01GarbledPages(), chineseChars: 0 });
+  const first = documentFromParsed('N01_测试A.pdf', parsed, { id: 'doc-cid-a', sha256: 'sha-cid' });
+  const second = documentFromParsed('N01_测试B.pdf', parsed, { id: 'doc-cid-b', sha256: 'sha-cid' });
+  assert.equal(first.exclusionCode, 'FILE_CID_GARBLED');
+  assert.equal(second.exclusionCode, 'FILE_CID_GARBLED');
+
+  const result = deduplicateDocuments([first, second]);
+  assert.equal(result.mergedCount, 1);
+  assert.equal(result.groupCount, 1);
+  assert.equal(result.duplicateGroups[0].canonical, first);
+  assert.equal(second.parseStatus, 'excluded');
+  assert.equal(second.duplicateOf, 'doc-cid-a');
+  assert.equal(second.duplicateKind, 'sha256');
 });
 
 test('A16 non-research filename keywords map to FILE_NON_RESEARCH', () => {
@@ -383,6 +507,35 @@ test('A16 retry reconstruction restores codes from persisted flags/reasons', () 
   });
   assert.equal(encrypted.exclusionCode, 'FILE_ENCRYPTED');
 
+  const cid = ensureClassificationFields({
+    id: 'doc-cid',
+    name: 'N01_机器人和人工智能对就业的影响及趋势_2019.pdf',
+    isScanned: false,
+    isEncrypted: false,
+    parseError: null,
+    excludedReason: '已排除',
+    pages: n01GarbledPages(),
+    textLength: 14371,
+    chineseChars: 0,
+    parseStatus: 'excluded'
+  });
+  assert.equal(cid.exclusionCode, 'FILE_CID_GARBLED');
+  assert.equal(cid.isNonResearch, false);
+
+  const cleanCnName = ensureClassificationFields({
+    id: 'doc-clean-cn',
+    name: '英文论文_中文文件名.pdf',
+    isScanned: false,
+    isEncrypted: false,
+    parseError: null,
+    excludedReason: '已排除',
+    pages: [{ page: 1, text: 'Clean English research text. '.repeat(40) }],
+    textLength: 1160,
+    chineseChars: 0,
+    parseStatus: 'excluded'
+  });
+  assert.equal(cleanCnName.exclusionCode, undefined);
+
   const nonResearch = ensureClassificationFields({
     id: 'doc-nr',
     name: '课件.pdf',
@@ -510,59 +663,101 @@ test('A16 publicDocument/stat counts across a mixed batch', () => {
     documentFromParsed('scan.pdf', fakeParsed({
       pages: [{ page: 1, text: '' }], textLength: 0, isScanned: true
     })),
+    documentFromParsed('N01_测试乱码.pdf', fakeParsed({
+      pages: n01GarbledPages(), chineseChars: 0
+    })),
     documentFromParsed('课件.pdf', fakeParsed()),
     documentFromParsed('paper.pdf', fakeParsed())
   ];
   const stats = statsFor(documents);
 
-  assert.equal(stats.documentsUploaded, 4);
-  assert.equal(stats.documentsExcluded, 3);
+  assert.equal(stats.documentsUploaded, 5);
+  assert.equal(stats.documentsExcluded, 4);
   assert.equal(stats.documentsFailed, 0);
   assert.equal(stats.documentsAnalyzed, 1);
   assert.equal(stats.encryptedExcluded, 1);
   assert.equal(stats.scannedExcluded, 1);
+  assert.equal(stats.cidGarbledExcluded, 1);
   assert.equal(stats.nonResearchExcluded, 1);
 
   const safe = documents.map(publicDocument);
   assert.deepEqual(safe.map((document) => document.exclusionCode), [
     'FILE_ENCRYPTED',
     'FILE_SCANNED',
+    'FILE_CID_GARBLED',
     'FILE_NON_RESEARCH',
     null
   ]);
-  assert.deepEqual(safe.map((document) => document.isNonResearch), [false, false, true, false]);
-  assert.deepEqual(safe.map((document) => document.failureCode), [null, null, null, null]);
+  assert.deepEqual(safe.map((document) => document.isNonResearch), [false, false, false, true, false]);
+  assert.deepEqual(safe.map((document) => document.failureCode), [null, null, null, null, null]);
   for (const document of safe) {
     assert.equal(Object.prototype.hasOwnProperty.call(document, 'path'), false);
   }
 });
 
-test('A16 58-document research simulation: no non-research false positives, dedup 0', () => {
+test('A16 58-document simulation: N01 CID excluded, 8 scanned + 1 dedup, 48 analyzed', () => {
   const documents = [];
-  for (let index = 0; index < 58; index += 1) {
-    const text = `${seededText(index + 1, 900)} 政策 报告 指南`;
-    documents.push(documentFromParsed(`research-${index + 1}.pdf`, fakeParsed({
+
+  // 8 scanned/no-text documents (unchanged).
+  for (let index = 1; index <= 8; index += 1) {
+    documents.push(documentFromParsed(`scan-${index}.pdf`, fakeParsed({
+      isScanned: true,
+      pages: [{ page: 1, text: '' }],
+      textLength: 0
+    })));
+  }
+
+  // The audited N01 file: Chinese filename, 0 CJK, 2492/14371 suspicious.
+  const n01Name = 'N01_机器人和人工智能对就业的影响及趋势_2019.pdf';
+  const n01 = documentFromParsed(n01Name, fakeParsed({
+    pages: n01GarbledPages(),
+    chineseChars: 0
+  }));
+  documents.push(n01);
+
+  // The 58 corpus also contains one real duplicate pair (W01/W02 revision).
+  const duplicateText = `Duplicate revision study\nDOI: 10.7777/w01-w02\n${seededText(70, 800)}`;
+  const canonical = documentFromParsed('dup-W01.pdf', fakeParsed({
+    pages: [{ page: 1, text: duplicateText }],
+    textLength: duplicateText.length
+  }), { id: 'doc-dup-canonical', sha256: 'sha-dup-canonical' });
+  const duplicate = documentFromParsed('dup-W02.pdf', fakeParsed({
+    pages: [{ page: 1, text: duplicateText }],
+    textLength: duplicateText.length
+  }), { id: 'doc-dup-copy', sha256: 'sha-dup-copy' });
+  documents.push(canonical, duplicate);
+
+  // Remaining 47 clean research papers; 政策/报告/指南 must not trigger.
+  for (let index = 1; index <= 47; index += 1) {
+    const text = `${seededText(index + 100, 900)} 政策 报告 指南`;
+    documents.push(documentFromParsed(`research-${index}.pdf`, fakeParsed({
       pages: [{ page: 1, text }],
       textLength: text.length
     })));
   }
 
-  for (const document of documents) {
-    assert.equal(document.parseStatus, 'parsed', document.name);
-    assert.equal(document.exclusionCode, null, document.name);
-    assert.equal(document.isNonResearch, false, document.name);
-  }
+  assert.equal(documents.length, 58);
+  assert.equal(n01.exclusionCode, 'FILE_CID_GARBLED');
+  assert.equal(n01.parseStatus, 'excluded');
+  assert.equal(documentFailure(n01), null);
 
   const result = deduplicateDocuments(documents);
-  assert.equal(result.mergedCount, 0);
-  assert.equal(result.groupCount, 0);
+  assert.equal(result.mergedCount, 1);
+  assert.equal(result.groupCount, 1);
+  assert.equal(duplicate.parseStatus, 'excluded');
 
   const stats = statsFor(documents);
   assert.equal(stats.documentsUploaded, 58);
-  assert.equal(stats.documentsAnalyzed, 58);
-  assert.equal(stats.documentsExcluded, 0);
+  assert.equal(stats.documentsParsed, 58);
+  assert.equal(stats.documentsAnalyzed, 48);
+  assert.equal(stats.documentsExcluded, 10);
   assert.equal(stats.documentsFailed, 0);
+  assert.equal(stats.encryptedExcluded, 0);
+  assert.equal(stats.scannedExcluded, 8);
+  assert.equal(stats.cidGarbledExcluded, 1);
   assert.equal(stats.nonResearchExcluded, 0);
+  assert.equal(stats.dedupMerged, 1);
+  assert.equal(stats.duplicateGroups, 1);
   assert.equal(stats.possibleDuplicates, 0);
 });
 

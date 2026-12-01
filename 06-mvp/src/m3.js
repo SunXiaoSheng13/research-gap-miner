@@ -72,11 +72,21 @@ const PARSE_FAILURE_CODE = 'PDF_PARSE_FAILED';
 const EXCLUSION_CODES = Object.freeze({
   ENCRYPTED: 'FILE_ENCRYPTED',
   SCANNED: 'FILE_SCANNED',
+  CID_GARBLED: 'FILE_CID_GARBLED',
   NON_RESEARCH: 'FILE_NON_RESEARCH'
 });
 const ENCRYPTED_EXCLUDED_REASON = '加密 PDF：无法解析正文，未进入分析';
 const SCANNED_EXCLUDED_REASON = '扫描件或可提取文本不足，未进入抽取';
+const CID_GARBLED_EXCLUDED_REASON = 'CID 编码乱码：无可读中文且异常字符过多，未进入分析';
 const NON_RESEARCH_EXCLUDED_REASON = '非研究文献（课件/规范/白皮书等），未进入分析';
+// A16 CID-garbled detection is only for Chinese-named PDFs with no CJK text:
+// at least 200 non-whitespace characters, with Latin-1/Latin Extended/Greek/
+// Cyrillic/U+FFFD characters making up >= 5%. Clean English papers, even with
+// a Chinese filename, have a near-zero ratio and stay analyzable.
+const CJK_CHAR_RE = /[㐀-䶿一-鿿豈-﫿]/;
+const CID_SUSPICIOUS_CHAR_RE = new RegExp('[\\u0080-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\uFFFD]', 'g');
+const CID_MIN_NON_WS_CHARS = 200;
+const CID_MIN_SUSPICIOUS_RATIO = 0.05;
 // A16 non-research heuristic is deliberately narrow: broad words such as
 // 报告/政策/指南 are NOT used, so normal research papers are not excluded.
 const NON_RESEARCH_NAME_RE = /(?:课件|课程|教学大纲|教学计划|教学课件|技术规范|标准规范|白皮书|产品说明书|招标文件)/;
@@ -991,6 +1001,7 @@ function buildStats({
     documentsExcluded: documents.filter((document) => document.excludedReason).length,
     encryptedExcluded: documents.filter((document) => document.exclusionCode === EXCLUSION_CODES.ENCRYPTED).length,
     scannedExcluded: documents.filter((document) => document.exclusionCode === EXCLUSION_CODES.SCANNED).length,
+    cidGarbledExcluded: documents.filter((document) => document.exclusionCode === EXCLUSION_CODES.CID_GARBLED).length,
     nonResearchExcluded: documents.filter((document) => document.exclusionCode === EXCLUSION_CODES.NON_RESEARCH).length,
     dedupMerged: documents.filter((document) => document.duplicateOf).length,
     duplicateGroups: duplicateGroupIds.size,
@@ -1026,15 +1037,42 @@ function isNonResearchDocument(name, pageOneText) {
   return NON_RESEARCH_TEXT_RE.test(text);
 }
 
+function hasCjkText(value) {
+  return CJK_CHAR_RE.test(String(value || ''));
+}
+
+function cidGarbledTextStats(source) {
+  const compact = documentFullText(source).replace(/\s/g, '');
+  if (compact.length < CID_MIN_NON_WS_CHARS) return null;
+  const suspicious = (compact.match(CID_SUSPICIOUS_CHAR_RE) || []).length;
+  return { total: compact.length, suspicious, ratio: suspicious / compact.length };
+}
+
+/**
+ * A16 CID-garbled text heuristic. Only a PDF whose filename contains CJK, whose
+ * extracted text has zero CJK characters, and whose text is at least 200
+ * non-whitespace characters can qualify; Latin-1/Latin Extended/Greek/Cyrillic/
+ * U+FFFD characters must be >= 5% of those characters. This catches PDFs whose
+ * CID fonts map Chinese glyphs to garbage Latin characters. A clean English
+ * paper (even with a Chinese filename) has a near-zero ratio and is not hurt.
+ */
+function isCidGarbledDocument(name, source) {
+  if (!hasCjkText(name)) return false;
+  if ((Number(source && source.chineseChars) || 0) !== 0) return false;
+  const stats = cidGarbledTextStats(source);
+  return Boolean(stats && stats.ratio >= CID_MIN_SUSPICIOUS_RATIO);
+}
+
 /**
  * Classify one freshly parsed PDF.
  *
  * Order: encrypted -> real parse error -> scanned/no extractable text ->
- * non-research. The parse error is checked before the scanned/non-research
- * branches so a damaged file is never silently re-labelled; encrypted is
- * checked first because parse.js reports it as an error with isEncrypted.
- * Only a real parse error keeps PDF_PARSE_FAILED; every other outcome is
- * excluded (or parsed) and must not enter failedDocuments.
+ * CID-garbled -> non-research. The parse error is checked before the
+ * scanned/CID/non-research branches so a damaged file is never silently
+ * re-labelled; encrypted is checked first because parse.js reports it as an
+ * error with isEncrypted. Only a real parse error keeps PDF_PARSE_FAILED;
+ * every other outcome is excluded (or parsed) and must not enter
+ * failedDocuments.
  */
 function classifyParsedDocument({ name, parsed } = {}) {
   const source = parsed || {};
@@ -1063,6 +1101,16 @@ function classifyParsedDocument({ name, parsed } = {}) {
       parseStatus: 'excluded',
       excludedReason: SCANNED_EXCLUDED_REASON,
       exclusionCode: EXCLUSION_CODES.SCANNED,
+      failureCode: null,
+      parseError: null,
+      isNonResearch: false
+    };
+  }
+  if (isCidGarbledDocument(name, source)) {
+    return {
+      parseStatus: 'excluded',
+      excludedReason: CID_GARBLED_EXCLUDED_REASON,
+      exclusionCode: EXCLUSION_CODES.CID_GARBLED,
       failureCode: null,
       parseError: null,
       isNonResearch: false
@@ -1128,6 +1176,11 @@ function ensureClassificationFields(document) {
         document.exclusionCode = EXCLUSION_CODES.ENCRYPTED;
       } else if (document.isScanned) {
         document.exclusionCode = EXCLUSION_CODES.SCANNED;
+      } else if (
+        document.excludedReason === CID_GARBLED_EXCLUDED_REASON ||
+        isCidGarbledDocument(document.name, document)
+      ) {
+        document.exclusionCode = EXCLUSION_CODES.CID_GARBLED;
       } else if (
         document.excludedReason === NON_RESEARCH_EXCLUDED_REASON ||
         (document.excludedReason === '已排除' &&
