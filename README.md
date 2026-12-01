@@ -13,6 +13,8 @@
   <https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>
 - **产品说明与安装步骤**  
   [`06-mvp/README.md`](06-mvp/README.md)
+- **10 分钟最终演示脚本**  
+  [`06-MVP演示脚本.md`](06-MVP演示脚本.md)
 - **需求与设计文档**  
   [`01-需求确认清单.md`](01-需求确认清单.md) · [`02-产品形态说明书.md`](02-产品形态说明书.md) · [`03-竞品分析报告.md`](03-竞品分析报告.md) · [`04-PRD.md`](04-PRD.md)
 - **开发计划与决策台账**  

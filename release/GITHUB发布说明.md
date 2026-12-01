@@ -5,7 +5,18 @@
 - 仓库：<https://github.com/SunXiaoSheng13/research-gap-miner>
 - 分支：`main`，最新提交以仓库为准
 - Pages：<https://SunXiaoSheng13.github.io/research-gap-miner/>（`main` `/docs`，纯静态样例演示）
-- Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>（`gapdesk-06-mvp-v1.0.zip`；v1.0.0 首次发布，v1.0.1 链接/包更新，v1.0.2 为 A25 CID 修复后的最终包）
+- Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>（`gapdesk-06-mvp-v1.0.zip`；v1.0.0 首次发布，v1.0.1 链接/包更新，v1.0.2 为 A25 CID 修复包，v1.0.3 为最终验收/文档一致的交付包）
+- **最终验收**：A1–A34 **34 PASS / 0 FAIL / 0 BLOCKED**（用户终裁）；A31 为 8GB Job Object 模拟替代证据，**不是整机 8GB 实测**，对外须保留该限制。
+- **演示脚本**：[`../06-MVP演示脚本.md`](../06-MVP演示脚本.md)（10 分钟，含兜底方案）。
+
+## v1.0.3 交付包
+
+- 文件：`gapdesk-06-mvp-v1.0.zip`，368,532 B，35 项。
+- SHA-256：`9891380E5D3CF9898F7F133A1FDDEC2A6A885E3BDFE515CBE5D45C0E2D7F0D9E`。
+- 校验和资产：`gapdesk-06-mvp-v1.0.zip.sha256`。
+- 包内 README 已同步 v0.17：48 分析/10 排除/30 缺口/34 PASS；含安装、激活码获取、限制与许可证。
+- 打包 smoke：8GB Job Object 下 health 200、无效码 401、有效测试码 200/remaining 50、`/app` 248,511 B、峰值工作集 73.1MB。
+- 限制：包内不含 `.env`、`data/`、激活码、PDF、DB、日志；A31 为模拟替代证据，不是整机 8GB 实测。
 
 本文保留为后续发布/复现步骤；以下“路径 A/B”是首次发布前的操作记录。不要提交 `.env`、`data/`、激活码、PDF、数据库或日志。
 
@@ -43,9 +54,9 @@ git push -u origin main
 
 ## 发布前检查
 
-- [ ] `git status` / 网页上传清单无 `.env`、`data/`、`node_modules/`、PDF、`*.db`、`*.log`
-- [ ] 仓库无激活码明文（`data/activation-codes.txt` 被忽略）
-- [ ] README 的 Pages 链接已替换为真实地址
-- [ ] Release ZIP 在干净 Windows 解压后可 `npm install`、`npm start`、打开 `/api/health`
-- [ ] 用户已对 P-02/P-03、60/3000 vs 100/500、retry 免费链作出书面决定
-- [ ] 不要把本说明中的“未发布”状态改成“已发布”，直到实际完成
+- [x] `git status` / 网页上传清单无 `.env`、`data/`、`node_modules/`、PDF、`*.db`、`*.log`
+- [x] 仓库无激活码明文（`data/activation-codes.txt` 被忽略）
+- [x] README 的 Pages 链接已替换为真实地址
+- [x] Release ZIP 在干净 Windows 解压后可 `npm install`、`npm start`、打开 `/api/health`
+- [x] 用户已对 P-02/P-03、60/3000 vs 100/500、retry 免费链作出书面决定
+- [x] 不要把本说明中的“未发布”状态改成“已发布”，直到实际完成（v1.0.3 已实际发布后更新）

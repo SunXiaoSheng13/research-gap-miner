@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 报告版本 | Test runtime A1–A34 v1.5（2026-12-01 21:55 +08:00；A31 经用户终裁，以 8GB Job Object 模拟替代证据记 PASS，非整机实测） |
+| 报告版本 | Test runtime A1–A34 v1.6（2026-12-01 22:20 +08:00；v1.6 追加 v1.0.3 发布包校验和/README/8GB smoke 补记，A31 仍为 8GB Job Object 模拟替代证据） |
 | 被测服务 | `http://localhost:3001`；`/api/health` = `{ok:true,service:"06-mvp",m0:true}` |
 | 浏览器 | Edge 158.0.4370.45（Test 独立 CDP）；Chrome for Testing 158.0.8127.88（主会话 A23 实测，Test 复核 1366×768 截图） |
 | 最终 58 job（A25 修复后） | `31d40670-ad0b-4fb4-90d7-0bddac5aa734` / `proj-683718d1-e9b0-48f5-9b77-3a7fbaf338d4`「M5最终验收58篇-A25」 |
@@ -152,3 +152,13 @@ A25/CID 已修复并改判 PASS，独立 `pdfjs-dist` 第二提取器 20 页字�
 
 - **结论**：发布包在 8GB 进程/Job 内存上限下可启动；`/api/health` 正常；无效激活码 401；有效测试码 200 且剩余 50；`/api/projects` 可读；`/app` 248,511 B 且含逐步模式/六图标记；Node 峰值工作集 73.5MB，远低于 8GB 上限。
 - **边界**：Job Object 只限制被测 Node 进程/Job 的提交内存，宿主仍是 16GB Windows，未模拟整机 8GB 的内存压力、系统缓存/分页/其他进程占用；因此这是「8GB 上限模拟」而不是「干净 Windows 11 8GB 整机实测」。A31 记 PASS 仅因用户 2026-12-01 21:55 明确确认其为替代证据；对外必须同时保留该限制，不得写成整机 8GB 实测。
+
+## 8. v1.0.3 发布包修正与 smoke（2026-12-01 22:20）
+
+> 用户 2026-12-01 22:10 批准交付补齐；本节记录发布包重建后的校验，不改产品代码、不重跑 58 篇 LLM。
+
+- **修正原因**：v1.0.2 ZIP 内代码为最终版（含 CID 修复/app v0.14），但包内 README 仍是旧版（49 分析/9 排除/29 缺口，且称未完成验收/未发布），与当前 48 分析/10 排除/30 缺口/34 PASS 不一致。
+- **重建**：从 `06-mvp` 当前源码复制 `server.js`、`package*.json`、`.env.example`、`.gitignore`、`README.md`、`LICENSE`、`src/`、`public/`、`tests/`、`docs/`，排除 `.env`、`data/`、`node_modules/`、PDF/DB/日志；用 `ZipFile.CreateFromDirectory` 重建 `release/gapdesk-06-mvp-v1.0.zip`。
+- **包校验**：368,532 B、35 项；SHA-256 `9891380E5D3CF9898F7F133A1FDDEC2A6A885E3BDFE515CBE5D45C0E2D7F0D9E`；同目录 `gapdesk-06-mvp-v1.0.zip.sha256`；README 含 `34 PASS`/`48 分析`，不含旧 `49 分析`；无 `.env`/`data/`/`node_modules/`/PDF/DB/日志条目。
+- **8GB smoke**：新 ZIP 解压到干净临时目录，`npm install` 后用 Windows Job Object 限制 Node/Job 为 8GB，`PORT=3017` 启动：`health=true`、`invalidStatus=401`、`validRemaining=50`、`projectCount=0`、`appBytes=248511`、`hasStepMode=true`、`hasSixCharts=true`、`peakWorkingSetMB=73.1`。
+- **边界**：这是发布打包 smoke，不是完整 A1–A34 重测，也不是干净整机 8GB；远端 v1.0.3 Release 资产需在 tag 推送后另行核验。A31 仍按 §7 的替代证据口径。

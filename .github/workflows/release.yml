@@ -27,5 +27,7 @@ jobs:
             请勿把 `.env`、激活码、原始 PDF 或 `data/` 提交到仓库。
 
             GitHub Pages 静态演示不进行真实分析，仅展示样例流程。
-          files: release/gapdesk-06-mvp-v1.0.zip
+          files: |
+            release/gapdesk-06-mvp-v1.0.zip
+            release/gapdesk-06-mvp-v1.0.zip.sha256
           generate_release_notes: true
