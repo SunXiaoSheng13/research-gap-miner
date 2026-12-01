@@ -33,7 +33,7 @@ M0 可以在没有 LLM Key 时启动；M1/M2/M3 的真实分析需要 `.env` 三
 
 已部署：
 - GitHub Pages：<https://SunXiaoSheng13.github.io/research-gap-miner/>
-- Windows 本地完整版 Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.0>
+- Windows 本地完整版 Release：<https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>
 
 发布时不要把 `.env`、`data/`、激活码、数据库或 PDF 提交仓库。
 

@@ -60,15 +60,15 @@
 | 06-mvp/tests/m4-report-unit.js | v0.1 | 2026-11-30 19:18 | —（首版，无快照） |
 | 06-mvp/tests/m4-integration-unit.js | v0.2 | 2026-12-01 09:18 | versions/m4-integration-unit_v0.1_1130.js |
 | 06-mvp/tests/m4-fix-unit.js | v0.6 | 2026-11-30 22:27 | versions/m4-fix-unit_v0.5_1130.js |
-| 06-mvp/README.md | v0.14 | 2026-12-01 13:35 | versions/README_v0.13_1201.md |
-| README.md（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；发布入口） |
+| 06-mvp/README.md | v0.15 | 2026-12-01 19:10 | versions/README_v0.14_1201.md |
+| README.md（仓库根） | v0.2 | 2026-12-01 19:10 | versions/README_root_v0.1_1201.md |
 | LICENSE（仓库根） | v0.1 | 2026-12-01 13:35 | —（首版，无快照；MIT） |
 | 06-mvp/LICENSE | v0.1 | 2026-11-30 20:17 | —（首版，无快照；MIT） |
 | 06-mvp/.gitignore | v0.1 | 2026-11-30 22:03 | —（首版，无快照） |
 | 06-mvp/docs/index.html | v0.1 | 2026-12-01 00:15 | —（首版，无快照；Pages 演示副本） |
-| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 12:46 | —（构建产物，无快照；可从 06-mvp 重建） |
-| release/GITHUB发布说明.md | v0.2 | 2026-12-01 13:40 | versions/GITHUB发布说明_v0.1_1201.md |
-| .github/workflows/release.yml | v0.1 | 2026-12-01 10:59 | —（首版，无快照；tag 发布） |
+| release/gapdesk-06-mvp-v1.0.zip | v1.0 | 2026-12-01 19:12 | —（构建产物，无快照；可从 06-mvp 重建） |
+| release/GITHUB发布说明.md | v0.3 | 2026-12-01 19:10 | versions/GITHUB发布说明_v0.2_1201.md |
+| .github/workflows/release.yml | v0.2 | 2026-12-01 19:10 | versions/release-workflow_v0.1_1201.yml |
 
 ## 变更记录格式
 
@@ -705,3 +705,11 @@
 - 变更原因：`GITHUB_TOKEN` 无权创建 Pages site（`Resource not accessible by integration`）；改由用户一次性 Settings→Pages 的 branch `/docs` 部署，避免每次 push 产生失败 workflow；保留 release.yml
 - 测试状态：用户已启用 Pages，URL 200；后续 push 不再触发 Pages workflow
 - 回滚方法：如改用 Actions 部署，可从 Git 历史恢复 pages.yml 并授予 Pages 写权限
+
+## Release v1.0.1 最终包 — 2026-12-01 19:12
+
+- 变更文件：release/gapdesk-06-mvp-v1.0.zip（从最终代码/README 重建）、06-mvp/README.md v0.15、README.md（根）v0.2、release/GITHUB发布说明.md v0.3、.github/workflows/release.yml v0.2
+- 变更原因：v1.0.0 资产中的 README 不含 Pages/Release 最新链接，且 Release workflow 名称硬编码 v1.0.0；重建 ZIP 并将链接统一为 `releases/latest`，workflow 名称改用 tag
+- 测试状态：ZIP 35 entries、365,821 B；README 含 `releases/latest`；沿用此前干净目录 npm install/启动验证；待 tag v1.0.1 触发 Release 后验证资产
+- 回滚方法：旧包/旧指南快照在 versions/；可重建
+

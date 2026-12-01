@@ -10,7 +10,7 @@
   <https://SunXiaoSheng13.github.io/research-gap-miner/>
   ![静态演示截图](docs/demo.png)
 - **Windows 本地完整版 Release**  
-  <https://github.com/SunXiaoSheng13/research-gap-miner/releases/tag/v1.0.0>
+  <https://github.com/SunXiaoSheng13/research-gap-miner/releases/latest>
 - **产品说明与安装步骤**  
   [`06-mvp/README.md`](06-mvp/README.md)
 - **需求与设计文档**  

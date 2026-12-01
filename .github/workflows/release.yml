@@ -18,7 +18,7 @@ jobs:
       - name: Create GitHub Release with Windows ZIP
         uses: softprops/action-gh-release@v2
         with:
-          name: GapDesk v1.0.0 · Windows 本地完整版
+          name: GapDesk ${{ github.ref_name }} · Windows 本地完整版
           body: |
             Windows 11 本地完整版。下载 ZIP 后解压，按 README 配置 `.env`，
             运行 `npm install` 与 `npm start`，打开 http://localhost:3001/app。
